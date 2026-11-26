@@ -3,7 +3,7 @@
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { ArrowUpRight, Search as SearchIcon, X } from '@lucide/svelte';
-  type Match = { name: string; detail: string; href: string };
+  type Match = { name: string; detail: string; href: string; logo?: string };
   let {
     initial = '',
     focusOnMount = false,
@@ -181,6 +181,7 @@
       {#each results as result, i (result.href)}
         <li role="option" id={id + '-' + i} aria-selected={selected === i}>
           <a href={result.href} tabindex="-1" onpointerdown={(e) => e.preventDefault()}>
+            {#if result.logo}<img src={result.logo} alt="" width="20" height="20" />{/if}
             <span>{result.name}</span><small>{result.detail}</small><ArrowUpRight size={13} />
           </a>
         </li>

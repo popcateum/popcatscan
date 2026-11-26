@@ -3,9 +3,17 @@ export type Catalog = 'tokens' | 'collections' | 'topMints';
 export type Stream = 'tokens' | 'nfts' | 'mints' | 'trades';
 
 export interface TokenMetadata {
+  hasLogo?: boolean;
   standard: Standard;
   name: string | null;
   symbol: string | null;
+}
+
+export interface TokenProfile {
+  address: string;
+  website: string | null;
+  description: string | null;
+  logoUrl: string | null;
 }
 
 export interface Asset extends TokenMetadata {

@@ -20,19 +20,29 @@ use crate::api::{ApiError, Config, Pagination, Result, Window, normalize_hex, sn
 mod accounts;
 mod header;
 mod pending;
+mod proxy;
+mod read;
 mod traces;
+mod verification;
 mod wallet_index;
+pub(crate) use verification::{backfill_abis, start as start_verifier};
 
 pub(crate) use wallet_index::start as start_wallet_trace_index;
 
 pub fn router() -> Router<Config> {
     Router::new()
+        .merge(verification::router())
+        .merge(read::router())
         .route("/api/block/{hash}/header", get(header::get_header))
         .route("/api/blockchain/pending", get(pending_list))
         .route("/api/blockchain/internal", get(internal_list))
         .route("/api/blockchain/accounts", get(account_list))
         .route("/api/blockchain/verified", get(verified_list))
         .route("/api/blockchain/verified/{address}", get(verified_detail))
+        .route(
+            "/api/contract/{address}/implementation",
+            get(proxy::implementation),
+        )
 }
 
 #[derive(Deserialize)]
@@ -130,7 +140,7 @@ static NODE: LazyLock<Option<Node>> = LazyLock::new(|| {
 });
 
 impl Node {
-    async fn rpc(&self, method: &str, params: Value) -> Read<Value> {
+    async fn rpc_response(&self, method: &str, params: Value) -> Read<Value> {
         let mut response = self
             .client
             .post(self.endpoint.clone())
@@ -150,6 +160,11 @@ impl Node {
         if reply["id"] != 1 {
             return Err(ReadError::Unavailable);
         }
+        Ok(reply)
+    }
+
+    async fn rpc(&self, method: &str, params: Value) -> Read<Value> {
+        let reply = self.rpc_response(method, params).await?;
         if let Some(err) = reply.get("error") {
             let msg = err["message"]
                 .as_str()
@@ -398,13 +413,30 @@ async fn verified_list(
     ))
 }
 
+#[derive(Deserialize)]
+struct VerifiedDetailQuery {
+    #[serde(default)]
+    summary: bool,
+}
+
 async fn verified_detail(
     State(cfg): State<Config>,
     Path(raw): Path<String>,
+    Query(query): Query<VerifiedDetailQuery>,
 ) -> Result<Json<Value>> {
     let address = normalize_hex(&raw, 40)?;
-    let record=sqlx::query_scalar(&format!("SELECT {VERIFIED_FIELDS} || jsonb_build_object('sources',sources,'settings',compiler_input->'settings','immutableValues',immutable_values) {VERIFIED_CANONICAL} WHERE address=$1"))
-        .bind(address).fetch_optional(&cfg.db).await?.ok_or(ApiError::Missing)?;
+    let detail = if query.summary {
+        ""
+    } else {
+        " || jsonb_build_object('sources',sources,'settings',compiler_input->'settings','immutableValues',immutable_values,'abi',v.abi)"
+    };
+    let record = sqlx::query_scalar(&format!(
+        "SELECT {VERIFIED_FIELDS}{detail} {VERIFIED_CANONICAL} WHERE v.address=$1"
+    ))
+    .bind(address)
+    .fetch_optional(&cfg.db)
+    .await?
+    .ok_or(ApiError::Missing)?;
     Ok(Json(record))
 }
 

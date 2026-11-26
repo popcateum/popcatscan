@@ -2,7 +2,8 @@ import { isHttpError } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import type { Standard } from '#lib/assets/types.ts';
 import { pageOf } from '#lib/detail/format.ts';
-import type { BlockchainPage, VerifiedContract } from '#lib/blockchain/views.ts';
+import type { BlockchainPage } from '#lib/blockchain/views.ts';
+import { loadContractCode } from '#lib/server/contract-code.ts';
 import type { Transfer } from '#lib/assets/types.ts';
 import type { Block, Tx, PageResult } from '#lib/types.ts';
 import { api } from '#lib/server/api.ts';
@@ -52,10 +53,7 @@ export const load: PageServerLoad = async ({ fetch, params, url }) => {
       if (tab === 'contract')
         return {
           kind: tab,
-          contract: await api<VerifiedContract>(
-            fetch,
-            '/blockchain/verified/' + encodeURIComponent(params.address.toLowerCase()),
-          ),
+          workspace: await loadContractCode(fetch, encodeURIComponent(params.address.toLowerCase()), url.searchParams.get('view')),
         };
       query.set('address', params.address.toLowerCase());
       if (tab === 'internal') {

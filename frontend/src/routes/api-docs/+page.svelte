@@ -1,5 +1,20 @@
 <script lang="ts">
   const routes = [
+    ['/tools/balance', 'Native or token balance at a canonical block or UTC timestamp.'],
+    ['/tools/export', 'Download CSV records for a selected dataset and range.'],
+    ['/tools/broadcast', 'Broadcast a signed transaction on the configured network.', 'POST'],
+    ['/contract-tools/search', 'Search verified source code, contract names, compiler versions and indexed direct deployments.'],
+    ['/contract-tools/similar', 'Compare deployed bytecode against verified contracts by address and similarity level.'],
+    ['/contract-tools/vyper', 'Compile single-file Vyper source and return ABI and bytecode.', 'POST'],
+    ['/more/gas', 'Current fee quotes, sampled quote history, hourly heatmap and gas spenders.'],
+    ['/more/dex', 'Indexed swaps and pools recognized by their V2 or V3 events.'],
+    ['/more/nodes', 'Peer counts and client observations from the configured RPC node.'],
+    ['/more/labels', 'Browse chain-derived address labels.'],
+    ['/more/names', 'Look up names and addresses on the configured network.'],
+    ['/services/approvals', 'Find indexed approval events and check current grants for an owner.'],
+    ['/services/messages', 'Browse transactions containing plain UTF-8 messages.'],
+    ['/services/advanced-filter', 'Filter transactions and indexed transfers by address, amount and block range.'],
+    ['/services/signatures', 'List published signatures. POST verifies and publishes a signed message.'],
     ['/blockchain/pending', 'Pending and queued transactions visible to this node.'],
     ['/blockchain/internal', 'Nested EVM calls. Use block=<height> to trace a specific block.'],
     [
@@ -7,9 +22,15 @@
       'Positive native balances ranked at one state root. The response describes coverage.',
     ],
     ['/blockchain/verified', 'Published Solidity source matches. Search with q.'],
+    ['/verification/compilers', 'Solidity releases available for web verification.'],
+    ['/verification', 'Submit address, compiler, contract (source.sol:Name) and inline Solidity Standard JSON input. Returns a job ID.', 'POST'],
+    ['/verification/{id}', 'Verification result, failure detail or queue status.'],
+    ['/contract/{address}/implementation', 'ERC-1967 implementation address and its runtime verification status at the indexed block.'],
+    ['/contract/{address}/interface', 'Verified function ABI, runtime code hash, chain identity and block for this deployment. Add proxy=true to resolve an ERC-1967 implementation.'],
+    ['/contract/{address}/read', 'Call an ABI-declared read function. Supply encoded data, abiAddress, codeHash and optional proxy or from. Returns encoded result and block identity.', 'POST'],
     [
       '/blockchain/verified/{address}',
-      'Source files, compiler settings, runtime hash and verification block.',
+      'Source files, compiler settings, ABI, runtime hash and verification block. Use summary=true for verification metadata only.',
     ],
     [
       '/blockchain/{kind}',
@@ -24,6 +45,11 @@
       'Positive indexed token balances, ordered by quantity. Supports page and pageSize.',
     ],
     ['/token-transfers', 'Transfer events. Filter by standard, contract, address, tx or tokenId.'],
+    ['/token/{address}/profile', 'Approved project description, website and logo URL.'],
+    ['/token/{address}/logo', 'Approved project logo as a static WebP image.'],
+    ['/token/{address}/profile/challenge', 'Request the signing message for a profile update. For a logo, send logoWebpBase64 containing a square static WebP up to 512 px and 128 KiB.', 'POST'],
+    ['/token/{address}/profile/submissions', 'Submit the same profile fields with the challenge nonce and wallet signature.', 'POST'],
+    ['/token/{address}/profile/submissions/{id}', 'Look up a project review receipt.'],
     [
       '/token/{address}',
       'Token or collection metadata, indexed transfer counts and observed holders.',
@@ -33,6 +59,9 @@
       'Directed ERC-20 transfer totals per address pair. Accepts days and limit.',
     ],
     ['/nfts', 'Collections ranked by indexed NFT transfer activity.'],
+    ['/nft/{address}/{id}', 'Indexed NFT item, attributes and metadata refresh status.'],
+    ['/nft/{address}/{id}/metadata', 'Refresh this item from its token URI.', 'POST'],
+    ['/nft/{address}/{id}/image', 'Cached artwork thumbnail for this item.'],
     ['/nfts/top-mints', 'Collections ranked by mint entries.'],
     ['/nfts/transfers', 'ERC-721 and ERC-1155 transfer entries.'],
     ['/nfts/mints', 'NFT mint entries from the zero address.'],
@@ -78,19 +107,20 @@
     {
       id: 'chain-api',
       name: 'Blockchain',
-      match: (path: string) => /^\/(block|tx|transactions|overview)/.test(path),
+      match: (path: string) => /^\/(block|tx|transactions|overview|contract\/|verification)/.test(path),
     },
     { id: 'address-api', name: 'Addresses', match: (path: string) => path.startsWith('/address') },
     {
       id: 'asset-api',
       name: 'Tokens & NFTs',
-      match: (path: string) => /^\/(token|nfts)/.test(path),
+      match: (path: string) => /^\/(token|nft)/.test(path),
     },
     {
       id: 'resource-api',
       name: 'Statistics & Search',
       match: (path: string) => /^\/(resources|search)/.test(path),
     },
+    { id: 'more-api', name: 'More tools', match: (path: string) => /^\/(tools|contract-tools|more|services)\//.test(path) },
   ];
 </script>
 
@@ -110,9 +140,9 @@
     {#each groups as group}
       <section class="panel" id={group.id}>
         <header><h2>{group.name}</h2></header>
-        {#each routes.filter(([path]) => group.match(path)) as [path, description] (path)}
+        {#each routes.filter(([path]) => group.match(path)) as [path, description, method] (path)}
           <div class="endpoint">
-            <div><span>GET</span> <code>{path}</code></div>
+            <div><span>{method ?? 'GET'}</span> <code>{path}</code></div>
             <p>{description}</p>
           </div>
         {/each}

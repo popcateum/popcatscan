@@ -11,7 +11,8 @@
   import RecordNav from '#lib/detail/RecordNav.svelte';
   import Activity from '#lib/assets/Activity.svelte';
   import HoldersOverview from '#lib/assets/HoldersOverview.svelte';
-  import VerifiedCode from '#lib/detail/VerifiedCode.svelte';
+  import ContractWorkspace from '#lib/detail/ContractWorkspace.svelte';
+  import { contractFragmentRedirect } from '#lib/detail/contract-views.ts';
   import '#lib/assets/assets.css';
 
   let { data }: { data: PageData } = $props();
@@ -24,13 +25,17 @@
   const indexedQuantity = $derived(BigInt(asset.holdersOverview?.totalQuantity ?? '0'));
   const denominator = $derived(supply && supply > 0n ? supply : indexedQuantity);
   const hashTabs: Record<string, typeof data.tab> = {
-    '#code': 'contract',
     '#balances': 'holders',
     '#transfers': 'transfers',
   };
 
   function followHash() {
     const url = new URL(window.location.href);
+    const contractLink = contractFragmentRedirect(url);
+    if (contractLink) {
+      void goto(contractLink, { replace: true, reset: false });
+      return;
+    }
     const section = hashTabs[url.hash];
     if (section && section !== data.tab) {
       url.searchParams.set('tab', section);
@@ -48,6 +53,7 @@
   subtitle={nameOf(asset) +
     (asset.symbol && asset.symbol !== nameOf(asset) ? ' (' + asset.symbol + ')' : '')}
   trail={nft ? 'NFT Collection' : 'Token Tracker'}
+  logoSrc={data.profile?.logoUrl ? data.path + '/logo' : undefined}
 >
   <div class="standard">
     {#if nft}<Layers3 size={13} />{:else}<Coins size={13} />{/if}{asset.standard}
@@ -104,7 +110,7 @@
       </dl>
     </section>
     <section class="explorer-card">
-      <h2>Other Info</h2>
+      <h2>Project information</h2>
       <dl>
         <div>
           <dt>
@@ -123,7 +129,14 @@
           <dt>Network</dt>
           <dd>{data.chainName}</dd>
         </div>
+        {#if data.profile?.website}<div><dt>Official website</dt><dd>
+          <a href={data.profile.website} target="_blank" rel="noopener noreferrer">{data.profile.website}</a>
+        </dd></div>{/if}
+        {#if data.profile?.description}<div><dt>Description</dt><dd>{data.profile.description}</dd></div>{/if}
       </dl>
+      {#if data.overview?.dataMode === 'live'}
+        <a class="edit-profile" href={data.path + '/update'}>Update project information</a>
+      {/if}
     </section>
   </div>
   {#if !asset.indexed}<p class="source">
@@ -218,22 +231,7 @@
       </div>
     </section>
   {:else if data.tab === 'contract'}
-    <section id="code" class="tab-panel" aria-label="Contract code">
-      {#if data.contract}
-        {#key data.contract.address}<VerifiedCode contract={data.contract} />{/key}
-      {:else}
-        <div class="explorer-card unverified">
-          <FileCode2 size={22} aria-hidden="true" />
-          <div>
-            <h2>Contract source not verified</h2>
-            <p>
-              Verified source code has not been registered for this address on {data.chainName}.
-            </p>
-            <a href={'/address/' + asset.address}>View contract address</a>
-          </div>
-        </div>
-      {/if}
-    </section>
+    <ContractWorkspace address={asset.address} path={data.path} data={data.workspace} />
   {:else}
     <div id="transfers" class="tab-panel">
       <Activity
@@ -264,19 +262,7 @@
   .tab-panel {
     scroll-margin-top: 6.5rem;
   }
-  .unverified {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.85rem;
-    padding: 1.25rem;
-  }
-  .unverified h2 {
-    margin-bottom: 0.25rem;
-  }
-  .unverified p {
-    color: var(--muted);
-    margin-bottom: 0.45rem;
-  }
+  .edit-profile {display:inline-block;margin-top:.8rem;font-size:.8rem}
   .summary-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

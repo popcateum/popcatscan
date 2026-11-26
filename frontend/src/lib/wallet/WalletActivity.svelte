@@ -10,7 +10,7 @@
   import type { PageResult, Tx } from '#lib/types.ts';
   import WalletLedger from './WalletLedger.svelte';
   import WalletAssets from './WalletAssets.svelte';
-  import VerifiedCode from '#lib/detail/VerifiedCode.svelte';
+  import ContractWorkspace from '#lib/detail/ContractWorkspace.svelte';
   import WalletAnalytics from './WalletAnalytics.svelte';
 
   let { data }: { data: PageData } = $props();
@@ -210,7 +210,9 @@
 {:else if activity.kind === 'analytics'}
   <WalletAnalytics stats={activity.stats} />
 {:else if activity.kind === 'contract'}
-  {#key activity.contract.address}<VerifiedCode contract={activity.contract} />{/key}
+  {#if activity.workspace.verifiedName || activity.workspace.implementation || data.profile?.accountType === 'contract' || data.account.tokenStandard}
+    <ContractWorkspace address={data.account.address} path={base} data={activity.workspace} />
+  {:else}<section class="explorer-card"><Empty title="No indexed contract source" /></section>{/if}
 {:else if activity.kind === 'assets'}
   <WalletAssets profile={data.profile} />
 {:else if activity.kind === 'error'}

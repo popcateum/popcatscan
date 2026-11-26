@@ -1,0 +1,192 @@
+.more-page {
+  padding-block: 20px 56px;
+  min-height: 62vh;
+}
+.more-page-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 42px;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.more-page-heading h1 {
+  font-size: 1.23rem;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.more-page-heading span,
+.more-muted,
+.tool-description {
+  color: var(--muted);
+}
+.tool-layout {
+  display: grid;
+  grid-template-columns: minmax(170px, 18%) minmax(0, 1fr);
+  gap: 26px;
+}
+.tool-sidebar {
+  border-right: 1px solid var(--line);
+  padding-right: 16px;
+}
+.tool-sidebar h2 {
+  font-size: 0.76rem;
+  margin: 16px 0 6px;
+  padding: 0 11px;
+  color: var(--muted);
+}
+.tool-sidebar h2:first-child {
+  margin-top: 0;
+}
+.tool-sidebar nav a {
+  display: block;
+  color: var(--ink);
+  padding: 7px 11px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+.tool-sidebar nav a:hover,
+.tool-sidebar nav a[aria-current] {
+  color: var(--blue);
+  background: var(--accent-tint);
+  text-decoration: none;
+}
+.tools-trigger {
+  display: none;
+}
+.tool-content {
+  min-width: 0;
+}
+.tool-title {
+  font-size: 1.08rem;
+  font-weight: 550;
+  margin: 0 0 12px;
+}
+.tool-description {
+  margin: 0 0 18px;
+  line-height: 1.65;
+}
+.more-card {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--shadow);
+}
+.more-form,
+.more-field {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.more-form {
+  gap: 1rem;
+}
+.more-field {
+  font-weight: 500;
+  font-size: 0.86rem;
+}
+.more-field input,
+.more-field select,
+.more-field textarea,
+.more-input {
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 400;
+  padding: 0.55rem 0.7rem;
+}
+.more-field select {
+  padding-right: 34px;
+}
+.more-field textarea {
+  resize: vertical;
+}
+.more-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  justify-self: start;
+  border: 1px solid transparent;
+  border-radius: 0.42rem;
+  padding: 0.48rem 0.85rem;
+  background: var(--primary);
+  color: white;
+  font: inherit;
+  text-decoration: none;
+  font-weight: 500;
+}
+.more-button.secondary {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--panel);
+}
+.more-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.more-error {
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+.more-table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 0.86rem;
+}
+.more-table td,
+.more-table th {
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0.75rem;
+}
+.more-table th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 550;
+}
+@media (max-width: 991px) {
+  .tool-layout {
+    display: block;
+  }
+  .tool-sidebar {
+    border: 0;
+    padding: 0;
+    margin-bottom: 16px;
+  }
+  .tools-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 11px;
+  }
+  .tool-sidebar nav {
+    display: none;
+  }
+  .tool-sidebar nav.expanded {
+    display: block;
+    margin-top: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .more-page {
+    padding-top: 14px;
+  }
+  .more-card {
+    padding: 0.9rem;
+  }
+  .more-page-heading {
+    margin-bottom: 15px;
+  }
+}

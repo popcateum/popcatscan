@@ -14,7 +14,9 @@
     Check,
     CodeXml,
     Monitor,
+    ExternalLink,
   } from '@lucide/svelte';
+  import { moreMenu } from './more/menu';
   import Brand from './Brand.svelte';
   import Ether from './Ether.svelte';
   import Search from './Search.svelte';
@@ -98,6 +100,10 @@
           ['Knowledge Base', '/knowledge-base'],
         ],
       ],
+    },
+    {
+      label: 'More',
+      sections: moreMenu.map((group) => group.items.map((item) => [item.label, item.href])),
     },
   ];
   function inGroup(label: string, sections: string[][][], path: string) {
@@ -224,7 +230,7 @@
             </span>{/if}
         </span>
       {/if}
-      <a class="gas" href="/charts" title="Network statistics">
+      <a class="gas" href="/gastracker" title="Gas Tracker">
         <Fuel size={13} /> Gas:
         <span class="blue">{gasPrice(data.overview?.gasPriceGwei)} Gwei</span>
       </a>
@@ -266,6 +272,7 @@
       {#each groups as group (group.label)}
         <div
           class="anchored nav-group"
+          class:mega-group={group.label === 'More'}
           role="group"
           aria-label={group.label}
           onpointerenter={(e) => hover(group.label, e)}
@@ -289,16 +296,40 @@
             {group.label}<ChevronDown size={12} />
           </button>
           {#if menu === group.label}
-            <div class="popover nav-pop">
-              {#each group.sections as items, i}
-                {#if i > 0}<hr />{/if}
-                {#each items as [label, href, badge]}
-                  <a {href} aria-current={page.url.pathname === href ? 'page' : undefined}>
-                    {label}{#if badge}<small class="badge">{badge}</small>{/if}
-                  </a>
+            {#if group.label === 'More'}
+              <div class="popover nav-pop mega-pop">
+                {#each moreMenu as section}
+                  <section aria-label={section.title}>
+                    <h2>{section.title}</h2>
+                    {#each section.items as item}
+                      {@const external = item.href.startsWith('https://')}
+                      <a
+                        href={item.href}
+                        target={external ? '_blank' : undefined}
+                        rel={external ? 'noopener noreferrer' : undefined}
+                        aria-current={page.url.pathname === item.href ? 'page' : undefined}
+                      >
+                        <item.icon size={15} strokeWidth={1.6} />
+                        {item.label}
+                        {#if item.badge}<small class="badge">{item.badge}</small>{/if}
+                        {#if external}<ExternalLink size={11} />{/if}
+                      </a>
+                    {/each}
+                  </section>
                 {/each}
-              {/each}
-            </div>
+              </div>
+            {:else}
+              <div class="popover nav-pop">
+                {#each group.sections as items, i}
+                  {#if i > 0}<hr />{/if}
+                  {#each items as [label, href, badge]}
+                    <a {href} aria-current={page.url.pathname === href ? 'page' : undefined}>
+                      {label}{#if badge}<small class="badge">{badge}</small>{/if}
+                    </a>
+                  {/each}
+                {/each}
+              </div>
+            {/if}
           {/if}
         </div>
       {/each}
@@ -531,7 +562,57 @@
   .mobile-tools {
     display: none;
   }
+  .mega-pop h2 {
+    margin: 0 0 7px;
+    padding: 0 12px;
+    color: var(--ink);
+    font-size: 0.91rem;
+    font-weight: 600;
+  }
+  .mega-pop a :global(svg) {
+    flex: none;
+    color: var(--muted);
+  }
+  @media (min-width: 992px) {
+    .nav {
+      position: relative;
+    }
+    .mega-group {
+      position: static;
+    }
+    .nav-group.mega-group .mega-pop {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      width: calc(100% + 8px);
+      left: -4px;
+      right: -4px;
+      padding: 28px 8px;
+      column-gap: 24px;
+    }
+    .mega-pop section {
+      min-width: 0;
+    }
+    .mega-pop h2 {
+      font-size: 14.5px;
+      line-height: 1.2;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+    .mega-pop a {
+      white-space: normal;
+      gap: 7px;
+      padding-block: 6px;
+      font-size: 13.125px;
+      line-height: 1.5;
+    }
+    .mega-pop a + a {
+      margin-top: 4px;
+    }
+  }
   @media (max-width: 991px) {
+    .mega-pop section {
+      padding-block: 5px;
+    }
     .home .utilities,
     .desktop-tools {
       display: none;

@@ -1,13 +1,11 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { api } from '#lib/server/api.ts';
-import type { VerifiedContract } from '#lib/blockchain/views.ts';
+import { loadContractCode } from '#lib/server/contract-code.ts';
 
-export const load: PageServerLoad = async ({ params, fetch }) => {
+export const load: PageServerLoad = async ({ params, fetch, url }) => {
   if (!/^0x[0-9a-f]{40}$/i.test(params.address)) error(400, 'Invalid contract address.');
-  const contract = await api<VerifiedContract>(
-    fetch,
-    '/blockchain/verified/' + params.address.toLowerCase(),
-  );
-  return { contract };
+  const address = params.address.toLowerCase();
+  const workspace = await loadContractCode(fetch, address, url.searchParams.get('view'));
+  if (!workspace.verifiedName) error(404, 'No verified source for this contract.');
+  return { address, name: workspace.verifiedName, workspace };
 };

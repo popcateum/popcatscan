@@ -21,6 +21,7 @@ pub async fn save(db: &mut PgConnection, height: i64, receipts: &[Receipt]) -> R
         return Ok(());
     }
 
+    crate::more_events::save(db, height, receipts).await?;
     let mut contracts = BTreeMap::new();
     let mut transfers = Vec::new();
     let mut trades = Vec::new();

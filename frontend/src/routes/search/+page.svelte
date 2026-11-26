@@ -52,7 +52,8 @@
     <div class="assets">
       {#each data.assets as asset (asset.address)}<a href={'/token/' + asset.address}>
           <span class="icon">
-            {#if asset.standard === 'ERC-20'}<Coins size={17} />{:else}<Layers3 size={17} />{/if}
+            {#if asset.hasLogo}<img src={'/token/' + asset.address + '/logo'} alt="" width="24" height="24" />
+            {:else if asset.standard === 'ERC-20'}<Coins size={17} />{:else}<Layers3 size={17} />{/if}
           </span>
           <div><strong>{nameOf(asset)}</strong><small>{asset.address}</small></div>
           <span class="standard">{asset.standard}</span>

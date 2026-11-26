@@ -1,0 +1,71 @@
+import {
+  ArrowLeftRight,
+  Binary,
+  Braces,
+  Brackets,
+  CodeXml,
+  Coins,
+  CopyCheck,
+  Download,
+  FileCode2,
+  FileDiff,
+  FileSearch,
+  FileSignature,
+  FileText,
+  Fuel,
+  Globe,
+  ListFilter,
+  MessagesSquare,
+  Search,
+  Send,
+  Server,
+  ShieldCheck,
+  Tags,
+  Wallet,
+} from '@lucide/svelte';
+
+export const moreMenu = [
+  {
+    title: 'Developer Tools',
+    items: [
+      { label: 'Input Data Encoder', href: '/inputdataencoder', icon: Brackets, badge: 'Beta' },
+      { label: 'Input Data Decoder', href: '/inputdatadecoder', icon: Braces },
+      { label: 'Unit Converter', href: '/unitconverter', icon: Coins },
+      { label: 'Download Data (CSV Export)', href: '/exportData', icon: Download },
+      { label: 'Account Balance Checker', href: '/balancecheck-tool', icon: Wallet },
+      { label: 'Broadcast Transaction', href: '/pushTx', icon: Send },
+      { label: 'Bytecode to Opcode', href: '/opcode-tool', icon: Binary },
+    ],
+  },
+  {
+    title: 'Smart Contract Tools',
+    items: [
+      { label: 'Code Reader', href: '/code-reader', icon: CodeXml },
+      { label: 'Verify Contract', href: '/verifyContract', icon: CopyCheck },
+      { label: 'Similar Contract Search', href: '/find-similar-contracts', icon: FileSearch },
+      { label: 'Smart Contract Search', href: '/searchcontract', icon: Search },
+      { label: 'Contract Diff Checker', href: '/contractdiffchecker', icon: FileDiff },
+      { label: 'Vyper Online Compiler', href: '/vyper', icon: FileCode2 },
+    ],
+  },
+  {
+    title: 'Explore',
+    items: [
+      { label: 'Gas Tracker', href: '/gastracker', icon: Fuel },
+      { label: 'DEX Tracker', href: '/dex', icon: ArrowLeftRight },
+      { label: 'Node Tracker', href: '/nodetracker', icon: Server },
+      { label: 'Label Cloud', href: '/labelcloud', icon: Tags },
+      { label: 'Domain Name Lookup', href: '/name-lookup', icon: Globe },
+    ],
+  },
+  {
+    title: 'Services',
+    items: [
+      { label: 'Token Approvals', href: '/tokenapprovalchecker', icon: ShieldCheck },
+      { label: 'Verified Signature', href: '/verifiedSignatures', icon: FileSignature },
+      { label: 'Input Data Messages (IDM)', href: '/idm', icon: FileText },
+      { label: 'Advanced Filter', href: '/advanced-filter', icon: ListFilter },
+      { label: 'Blockscan Chat', href: 'https://chat.blockscan.com', icon: MessagesSquare },
+    ],
+  },
+];

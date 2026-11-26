@@ -12,7 +12,7 @@ export function nameOf(data: TokenMetadata) {
 }
 
 export function tokenUrl(contract: string, tokenId: string | null = null) {
-  return '/token/' + contract + (tokenId == null ? '' : '?tokenId=' + encodeURIComponent(tokenId));
+  return tokenId == null ? '/token/' + contract : '/nft/' + contract + '/' + encodeURIComponent(tokenId);
 }
 
 export function assetUnits(amount: string, decimals: number | null) {

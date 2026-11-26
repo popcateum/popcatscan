@@ -6,6 +6,8 @@ mod events;
 mod head_watch;
 #[path = "indexer/history.rs"]
 mod history;
+#[path = "indexer/more_events.rs"]
+mod more_events;
 #[path = "indexer/protocol.rs"]
 mod protocol;
 #[path = "indexer/rpc.rs"]
@@ -184,7 +186,20 @@ async fn main() -> Result<()> {
             }
         }
     };
+    let fill_more_events = async {
+        loop {
+            match more_events::backfill(&pool, &node).await {
+                Ok(true) => sleep(Duration::from_millis(50)).await,
+                Ok(false) => sleep(interval).await,
+                Err(error) => {
+                    tracing::warn!("event log backfill interrupted: {error:#}");
+                    sleep(interval).await;
+                }
+            }
+        }
+    };
     tokio::join!(
+        fill_more_events,
         follow_chain,
         fill_history,
         update_metadata,

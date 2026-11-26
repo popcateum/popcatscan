@@ -33,6 +33,7 @@ pub fn router() -> Router<Config> {
 #[serde(rename_all = "camelCase")]
 struct Asset {
     address: String,
+    has_logo: bool,
     standard: String,
     name: Option<String>,
     symbol: Option<String>,
@@ -59,6 +60,7 @@ struct Asset {
 #[serde(rename_all = "camelCase")]
 struct Transfer {
     hash: String,
+    has_logo: bool,
     block_number: i64,
     timestamp: i64,
     log_index: i64,
@@ -78,6 +80,7 @@ struct Transfer {
 #[serde(rename_all = "camelCase")]
 struct Trade {
     hash: String,
+    has_logo: bool,
     block_number: i64,
     timestamp: i64,
     log_index: i64,
@@ -148,7 +151,7 @@ enum Ranking {
 }
 
 // Aggregate by token ID first so that ERC-1155 balances from different items never cancel.
-fn positive_balances(contract: &str) -> String {
+pub(crate) fn positive_balances(contract: &str) -> String {
     format!("SELECT owner, e.token_id, sum(delta) AS quantity FROM token_transfers e
         CROSS JOIN LATERAL (VALUES (e.to_address,e.amount),(e.from_address,-e.amount)) movement(owner,delta)
         WHERE e.contract_address={contract} AND owner<>'{ZERO}'
@@ -260,6 +263,7 @@ async fn ranked_assets(
             SELECT *, count(*) OVER () AS count_for_page FROM filtered ORDER BY rank LIMIT $7 OFFSET $8
         )
         SELECT page.*, h.*, TRUE AS indexed, NULL::text AS total_supply,
+               EXISTS(SELECT FROM approved_token_profiles p WHERE p.address=page.address AND p.has_logo) AS has_logo,
                CASE WHEN page.standard='ERC-20' THEN 0 ELSE
                  (SELECT count(*) FROM nft_trades n JOIN blocks b ON b.number=n.block_number
                   WHERE n.contract_address=page.address AND ($1::bigint IS NULL OR b.timestamp >= $1))
@@ -381,10 +385,17 @@ async fn token(State(cfg): State<Config>, Path(address): Path<String>) -> Result
         }
         return Ok(Json(asset));
     }
+    let has_logo = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT FROM approved_token_profiles WHERE address=$1 AND has_logo)",
+    )
+    .bind(&address)
+    .fetch_one(&mut *db)
+    .await?;
     db.commit().await?;
     let metadata = live_metadata(&cfg, &address).await?;
     Ok(Json(Asset {
         address,
+        has_logo,
         standard: metadata.standard.to_owned(),
         name: metadata.name,
         symbol: metadata.symbol,
@@ -560,6 +571,7 @@ impl EventQuery {
             .push(" LIMIT ").push_bind(slice.limit)
             .push(" OFFSET ").push_bind(slice.offset)
             .push(") ").push(columns)
+            .push(", EXISTS(SELECT FROM approved_token_profiles profile WHERE profile.address=t.address AND profile.has_logo) AS has_logo")
             .push(" FROM page e JOIN tokens t ON t.address = e.contract_address JOIN blocks b ON b.number = e.block_number");
         if matches!(self.kind, Events::Trades) {
             sql.push(" LEFT JOIN tokens p ON p.address = e.payment_token");

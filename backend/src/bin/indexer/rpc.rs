@@ -130,6 +130,7 @@ pub struct RpcTransaction {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Receipt {
+    pub contract_address: Option<alloy_primitives::Address>,
     pub logs: Vec<crate::events::RpcLog>,
     block_hash: String,
     pub transaction_hash: String,

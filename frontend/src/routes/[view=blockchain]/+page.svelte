@@ -49,6 +49,7 @@
 <svelte:head><title>{view.title} | PopcatScan</title></svelte:head>
 <Frame title={view.title} trail={view.title}>
   <section class="explorer-card" aria-label={view.title}>
+    {#if view.kind === 'verified'}<div class="explorer-toolbar"><a href="/verifyContract">Verify &amp; Publish a contract</a></div>{/if}
     {#snippet filters()}
       {#if view.kind === 'internal'}
         <form action="/txsInternal" method="GET" class="block-filter">

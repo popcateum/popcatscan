@@ -94,7 +94,7 @@ impl Inspector {
         metadata.ok_or(ApiError::Missing)
     }
 
-    async fn rpc(&self, method: &str, params: Value) -> Result<Option<String>> {
+    pub(crate) async fn rpc_response(&self, method: &str, params: Value) -> Result<Value> {
         let mut response = self
             .client
             .post(self.endpoint.clone())
@@ -118,6 +118,11 @@ impl Inspector {
         if reply.get("id").and_then(Value::as_u64) != Some(1) {
             return Err(ApiError::RpcUnavailable);
         }
+        Ok(reply)
+    }
+
+    async fn rpc(&self, method: &str, params: Value) -> Result<Option<String>> {
+        let reply = self.rpc_response(method, params).await?;
         if let Some(error) = reply.get("error") {
             let msg = error["message"].as_str().unwrap_or("").to_ascii_lowercase();
             // Optional selectors routinely revert. RPC outages, limits and unavailable historical state are infrastructure errors.
@@ -201,6 +206,41 @@ impl Inspector {
             .ok()
             .flatten()
             .unwrap_or_default()
+    }
+
+    pub(crate) async fn nft_token_uri(
+        &self,
+        chain_id: i64,
+        address: &str,
+        id: U256,
+        standard: &str,
+        block_hash: &str,
+    ) -> Result<Option<String>> {
+        use alloy_sol_types::{SolType, sol_data};
+        let _permit = self
+            .slots
+            .try_acquire()
+            .map_err(|_| ApiError::RpcUnavailable)?;
+        if self.quantity("eth_chainId").await? != chain_id {
+            return Err(ApiError::RpcUnavailable);
+        }
+        let multi = standard == "ERC-1155";
+        let selector = if multi { "0x0e89341c" } else { "0xc87b56dd" };
+        let hex_id = format!("{id:064x}");
+        let raw = self
+            .rpc(
+                "eth_call",
+                json!([
+                    {"to":address,"data":format!("{selector}{hex_id}"),"gas":"0xf4240"},
+                    {"blockHash":block_hash,"requireCanonical":true}
+                ]),
+            )
+            .await?;
+        Ok(raw
+            .and_then(|s| s.parse::<Bytes>().ok())
+            .and_then(|data| sol_data::String::abi_decode_validate(&data).ok())
+            .filter(|s| !s.is_empty() && !s.chars().any(char::is_control))
+            .map(|s| if multi { s.replace("{id}", &hex_id) } else { s }))
     }
 
     async fn call(&self, address: &str, selector: &str, height: &str) -> Result<Option<Bytes>> {

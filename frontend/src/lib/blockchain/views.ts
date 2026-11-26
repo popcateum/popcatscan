@@ -1,6 +1,12 @@
 import type { PageResult } from '#lib/types.ts';
 
 export type Row = Record<string, string | number | boolean | null>;
+export interface Implementation {
+  address: string;
+  verified: boolean;
+  blockNumber: number;
+  blockHash: string;
+}
 export interface BlockchainPage extends PageResult<Row> {
   status: 'ready' | 'partial' | 'unsupported' | 'unavailable' | 'unconfigured';
   note: string;

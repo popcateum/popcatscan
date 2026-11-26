@@ -9,7 +9,8 @@
 
 <div class="asset-cell">
   <span class="asset-icon" aria-hidden="true">
-    {#if item.standard === 'ERC-20'}<Coins size={16} />{:else}<Layers3 size={16} />{/if}
+    {#if item.hasLogo}<img src={'/token/' + address + '/logo'} alt="" width="24" height="24" loading="lazy" />
+    {:else if item.standard === 'ERC-20'}<Coins size={16} />{:else}<Layers3 size={16} />{/if}
   </span>
   <div>
     <a class="asset-link" href={tokenUrl(address)} title={nameOf(item)}>{nameOf(item)}</a>

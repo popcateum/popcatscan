@@ -10,7 +10,13 @@ mod blockchain_live;
 mod inspector;
 mod list_summary;
 mod model;
+mod more_contracts;
+mod more_devtools;
+mod more_explore;
+mod more_services;
+mod nft;
 mod resources;
+mod token_profile;
 mod wallet_feeds;
 mod wallet_internal;
 mod wallet_profile;
@@ -44,12 +50,23 @@ async fn main() -> anyhow::Result<()> {
             .context("invalid CHAIN_ID")?,
         chain_name: env::var("CHAIN_NAME").unwrap_or_else(|_| "Ethereum Mainnet".into()),
     };
+    let args: Vec<_> = env::args().skip(1).collect();
+    if args.as_slice() == ["backfill-contract-abis"] {
+        return blockchain_live::backfill_abis(&config).await;
+    }
+    token_profile::backfill_logos(&config).await?;
+    if args.first().is_some_and(|s| s == "profile-review") {
+        return token_profile::review(&config, &args[1..]).await;
+    }
     let bind = env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into());
     let listener = TcpListener::bind(&bind)
         .await
         .with_context(|| format!("listen on {bind}"))?;
     tracing::info!(address = %listener.local_addr()?, "explorer API listening");
     blockchain_live::start_wallet_trace_index(&config);
+    blockchain_live::start_verifier(&config);
+    more_explore::start(&config);
+    more_contracts::start(&config);
     axum::serve(listener, api::router(config)).await?;
     Ok(())
 }

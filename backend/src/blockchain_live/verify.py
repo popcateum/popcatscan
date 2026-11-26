@@ -10,11 +10,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-
 
 def run(command, data=None, timeout=90):
-    result = subprocess.run(command, cwd=ROOT, input=data, capture_output=True, timeout=timeout)
+    result = subprocess.run(command, cwd=Path(__file__).resolve().parents[3], input=data, capture_output=True, timeout=timeout)
     if result.returncode:
         raise ValueError(result.stderr.decode(errors="replace")[:700] or "Command failed")
     return result.stdout.decode()
@@ -75,6 +73,28 @@ def runtime_match(deployed, artifact):
     return values
 
 
+def compile_target(contract_input, source_path, name, version, compile_fn):
+    require(contract_input["language"] == "Solidity", "Only Solidity source input is supported")
+    sources = contract_input["sources"]
+    require(sources and all(isinstance(v, dict) and isinstance(v.get("content"), str) and
+                            "urls" not in v for v in sources.values()), "Inline source contents are required")
+    require(source_path in sources, "Contract source file is missing")
+    settings = contract_input.setdefault("settings", {})
+    require(not settings.get("stopAfter"), "Full compilation is required")
+    settings["outputSelection"] = {source_path: {name: ["metadata", "evm.deployedBytecode.object",
+                                                         "evm.deployedBytecode.immutableReferences"]}}
+    version, build = compile_fn(version, contract_input)
+    require(name in build.get(source_path, {}), "Contract target was not found in the compiled source")
+    target = build[source_path][name]
+    metadata = json.loads(target["metadata"])
+    bound_sources = {p: sources[p]["content"] for p in metadata["sources"]}
+    require(metadata["settings"]["compilationTarget"] == {source_path: name}, "Unexpected compilation target")
+    # The verified runtime trailer contains the digest of this compiler metadata.
+    abi = metadata["output"]["abi"]
+    require(isinstance(abi, list), "Missing compiler-generated ABI")
+    return version, target, bound_sources, abi
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-file", required=True, help="Compose environment file for the live instance")
@@ -90,20 +110,7 @@ def main():
     require(separator and source_path and name, "Expected source.sol:Contract")
     require(args.input.stat().st_size <= 4 * 1024 * 1024, "Input exceeds 4 MiB")
     contract_input = json.loads(args.input.read_bytes())
-    require(contract_input["language"] == "Solidity", "Only Solidity source input is supported")
-    sources = contract_input["sources"]
-    require(sources and all(isinstance(v, dict) and isinstance(v.get("content"), str) and
-                            "urls" not in v for v in sources.values()), "Inline source contents are required")
-    require(source_path in sources, "Contract source file is missing")
-    settings = contract_input.setdefault("settings", {})
-    require(not settings.get("stopAfter"), "Full compilation is required")
-    settings["outputSelection"] = {source_path: {name: ["metadata", "evm.deployedBytecode.object",
-                                                         "evm.deployedBytecode.immutableReferences"]}}
-    version, build = compiler(args.compiler, contract_input)
-    target = build[source_path][name]
-    metadata = json.loads(target["metadata"])
-    bound_sources = {p: sources[p]["content"] for p in metadata["sources"]}
-    require(metadata["settings"]["compilationTarget"] == {source_path: name}, "Unexpected compilation target")
+    version, target, bound_sources, abi = compile_target(contract_input, source_path, name, args.compiler, compiler)
     compose = ["docker", "compose", "--env-file", str(Path(args.env_file).resolve())]
     config = json.loads(run(compose + ["config", "--format", "json"]))["services"]
     node = config["api"]["environment"]["RPC_URL"]
@@ -142,21 +149,21 @@ def main():
             "Verification block was reorganized; retry")
     record = {"address": address, "name": name, "compiler": version, "block": anchor["height"],
               "hash": anchor["hash"], "codeHash": code_hash, "path": source_path, "sources": bound_sources,
-              "input": contract_input, "values": values}
+              "input": contract_input, "values": values, "abi": abi}
     if not args.check_only:
         # Base64 encodes the complete JSON argument. No user source text becomes SQL.
         encoded = base64.b64encode(json.dumps(record).encode()).decode()
         query = """
         WITH payload AS (SELECT convert_from(decode('%s','base64'),'UTF8')::jsonb j)
         INSERT INTO live_verified_contracts(address,name,compiler,block_number,block_hash,code_hash,
-            source_path,sources,compiler_input,immutable_values)
+            source_path,sources,compiler_input,immutable_values,abi)
         SELECT j->>'address',j->>'name',j->>'compiler',b.number,b.hash,j->>'codeHash',
-            j->>'path',j->'sources',j->'input',j->'values'
+            j->>'path',j->'sources',j->'input',j->'values',j->'abi'
         FROM payload JOIN blocks b ON b.number=(j->>'block')::bigint AND b.hash=j->>'hash'
         ON CONFLICT (address) DO UPDATE SET name=EXCLUDED.name, compiler=EXCLUDED.compiler,
             verified_at=now(), block_number=EXCLUDED.block_number, block_hash=EXCLUDED.block_hash,
             code_hash=EXCLUDED.code_hash,source_path=EXCLUDED.source_path,sources=EXCLUDED.sources,
-            compiler_input=EXCLUDED.compiler_input,immutable_values=EXCLUDED.immutable_values
+            compiler_input=EXCLUDED.compiler_input,immutable_values=EXCLUDED.immutable_values,abi=EXCLUDED.abi
         RETURNING address;
         """ % encoded
         require(run(psql, query.encode()).strip() == address, "Verification block changed; retry")

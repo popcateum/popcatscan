@@ -1,0 +1,10 @@
+{
+  "name": "popcatscan-solidity-compilers",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "solc-0.8.5": "npm:solc@0.8.5",
+    "solc-0.8.10": "npm:solc@0.8.10",
+    "solc-0.8.30": "npm:solc@0.8.30"
+  }
+}

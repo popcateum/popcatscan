@@ -22,7 +22,10 @@ services:
       CHAIN_ID: ${CHAIN_ID:-1}
       CHAIN_NAME: ${CHAIN_NAME:-Ethereum Mainnet}
       RPC_URL: ${RPC_URL:-}
+      COMPILER_URL: http://compiler:8080
       BIND_ADDR: 0.0.0.0:8080
+      PROFILE_ORIGIN: ${PROFILE_ORIGIN:-http://127.0.0.1:${WEB_PORT:-3000}}
+    networks: [default, compilation]
     depends_on:
       db: {condition: service_healthy}
     ports:
@@ -34,8 +37,10 @@ services:
     depends_on: [api]
     environment:
       API_BASE_URL: http://api:8080/api
+      ORIGIN: ${PROFILE_ORIGIN:-http://127.0.0.1:${WEB_PORT:-3000}}
       CHAIN_NAME: ${CHAIN_NAME:-Ethereum Mainnet}
       PUBLIC_CURRENCY_SYMBOL: ${CURRENCY_SYMBOL:-ETH}
+      BODY_SIZE_LIMIT: 5M
       PORT: 3000
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
@@ -63,6 +68,20 @@ services:
         done
         exit 1
 
+  compiler:
+    profiles: ["live"]
+    build:
+      context: ./backend
+      dockerfile: compiler/Dockerfile
+    networks: [compilation]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 1
+    mem_limit: 768m
+    pids_limit: 40
+    restart: unless-stopped
+
   indexer:
     build: ./backend
     profiles: ["live"]
@@ -79,3 +98,6 @@ services:
     restart: unless-stopped
 volumes:
   data:
+networks:
+  compilation:
+    internal: true

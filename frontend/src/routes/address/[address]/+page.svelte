@@ -236,7 +236,7 @@
     </section>
   </div>
 
-  <WalletNav {address} tab={data.tab} verified={data.account.verifiedContract} />
+  <WalletNav {address} tab={data.tab} verified={data.account.verifiedContract} isContract={kind === 'Contract'} />
   <WalletActivity {data} />
 </div>
 

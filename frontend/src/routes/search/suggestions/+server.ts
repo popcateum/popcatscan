@@ -20,6 +20,7 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
         name: nameOf(asset),
         detail: [asset.standard, asset.symbol].filter(Boolean).join(' · '),
         href: '/token/' + asset.address,
+        logo: asset.hasLogo ? '/token/' + asset.address + '/logo' : undefined,
       })),
     ),
   );

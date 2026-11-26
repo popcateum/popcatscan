@@ -1,0 +1,110 @@
+.services-results {
+  padding: 0;
+  overflow: hidden;
+  margin-top: 1rem;
+}
+.services-results h2,
+.service-panel h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+.services-results h2 {
+  padding: 1rem 1rem 0.15rem;
+}
+.services-toolbar,
+.service-actions,
+.service-search {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.services-toolbar {
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  font-size: 0.84rem;
+}
+.services-scroll {
+  overflow: auto;
+}
+.services-results .more-table {
+  white-space: nowrap;
+}
+.services-results .more-table th {
+  background: var(--tint);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.services-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 2.2rem !important;
+}
+.service-panel {
+  margin: 1rem 0;
+}
+.service-panel h2 {
+  margin-bottom: 0.75rem;
+}
+.service-intro {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+.service-search input {
+  width: min(100%, 25rem);
+}
+.service-search button,
+.service-actions button {
+  cursor: pointer;
+}
+.service-actions {
+  margin: 0.65rem 0;
+}
+.service-code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.84rem;
+}
+.service-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 12rem;
+  max-width: 38rem;
+}
+.service-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 0.9rem;
+}
+.service-form h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+.service-controls {
+  margin-top: 1rem;
+}
+.service-fields input,
+.service-search input {
+  font-weight: 400;
+}
+.service-chip {
+  display: inline-block;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 0.38rem;
+  padding: 0.12rem 0.4rem;
+  font-size: 0.74rem;
+}
+.service-status {
+  margin: 0.6rem 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.service-current {
+  color: var(--green);
+}
+.service-form input,
+.service-form select,
+.service-form textarea {
+  background-color: var(--panel);
+}

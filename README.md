@@ -105,6 +105,30 @@ python3 backend/src/blockchain_live/verify.py --env-file .env.popcateum.local \
 
 현재 Popcateum 인스턴스에 등록한 PNS, Canopener, MintV1은 공개 소스를 다시 컴파일해 런타임 코드와 메타데이터가 일치함을 확인했다. [검증된 컨트랙트 목록](http://127.0.0.1:3001/contractsVerified) · [PNS 소스](https://github.com/popcateum/PNS) · [Canopener·MintV1 소스](https://github.com/popcateum/canopener-contracts)
 
+### 웹에서 소스·프로젝트 정보 등록
+
+- 미검증 주소의 **Contract → Verify & Publish**에서 배포 주소, 컴파일러 버전, `파일.sol:컨트랙트명`, Solidity Standard JSON을 제출한다. 요청 상세에서 처리 결과를 확인하고 성공하면 소스 파일을 열 수 있다. 컴파일러 목록은 실행 중인 라이브 검증 서비스에서 읽는다. ERC-1967 프록시의 Code 탭은 구현 주소와 구현의 런타임 검증 여부도 표시한다. [웹 검증 폼](http://127.0.0.1:3001/verifyContract)
+- 토큰·NFT 컬렉션의 **Update project information**에서 공식 웹사이트, 설명, 프로젝트 로고를 제출한다. PNG, JPEG, GIF, WebP 중 하나를 선택하면 브라우저가 원본 비율과 투명도를 유지해 정사각형 WebP로 변환한다. 서명 전에 미리보기로 결과를 확인할 수 있다.
+- 신청 지갑은 체인·도메인·컨트랙트·변경 내용에 연결된 일회용 메시지에 서명한다. 소유자 지갑, 지원되는 관리자 역할, 직접 배포한 지갑의 생성 영수증을 확인하며 컨트랙트 지갑은 ERC-1271 서명을 사용할 수 있다. 공개 도메인에 배포할 때는 API의 `PROFILE_ORIGIN`을 실제 웹 origin으로 설정한다. 신청 후 받은 링크에서 검토 상태를 확인할 수 있다.
+- 운영자는 아래 명령으로 신청을 검토한다. `show`에 컨테이너 내부의 새 `.webp` 파일 경로를 추가하면 신청 이미지를 확인할 수 있다. 승인 시점에 지갑 권한을 다시 확인한 후 상세·목록·검색의 로고와 프로젝트 정보를 갱신한다.
+
+```sh
+docker compose --env-file .env.popcateum.local exec api popcatscan profile-review list
+docker compose --env-file .env.popcateum.local exec api popcatscan profile-review show REQUEST_ID
+docker compose --env-file .env.popcateum.local exec api popcatscan profile-review approve REQUEST_ID
+# 반려할 때는 approve 대신 reject를 사용한다.
+```
+
+### 검증된 컨트랙트의 함수 사용
+
+주소·토큰의 **Contract** 탭과 **Verified Contracts** 상세 화면에서 함수를 선택할 수 있다. **Read Contract**는 지갑 연결 없이 현재 정규 블록에서 `view`·`pure` 함수를 호출하고 결과를 해석한다. 호출자가 결과에 영향을 주는 함수는 `From address`에 주소를 넣어 조회할 수 있다. **Write Contract**에서는 Popcateum 지갑을 연결하고 함수 인자와 필요한 POP 수량을 입력한 다음 지갑에서 거래를 승인한다. 전송 후 트랜잭션 해시로 진행 상태를 확인할 수 있다. [Canopener 함수 조회](http://127.0.0.1:3001/address/0x6c7739c6bff4f51174484a7fe74ad04b7d14fd76?tab=contract&view=readContract#readContract)
+
+검증된 ERC-1967 구현이 있는 프록시는 **Read as Proxy**와 **Write as Proxy**를 제공한다. 함수 정의는 구현 컨트랙트에서 가져오고 호출 대상은 프록시 주소로 유지한다. 새로 검증하는 컨트랙트는 컴파일러의 ABI를 함께 저장한다. 이전 버전의 검증 기록은 배포 후 다음 명령으로 원본 소스를 다시 컴파일해 ABI를 채울 수 있다.
+
+```sh
+docker compose --env-file .env.popcateum.local --profile live exec -T api popcatscan backfill-contract-abis
+```
+
 ## Tokens, NFTs, Resources
 
 | 메뉴 | 제공 기능 | 집계 기준 |
@@ -115,11 +139,22 @@ python3 backend/src/blockchain_live/verify.py --env-file .env.popcateum.local \
 
 원본의 메뉴와 정보 구성을 참고했다. [Etherscan](https://etherscan.io/) · [Token Tracker](https://etherscan.io/tokens) · [NFT Transfers](https://etherscan.io/nft-transfers) · [Charts](https://etherscan.io/charts) · [Directory](https://etherscan.io/directory)
 
+NFT 전송·민팅 목록의 토큰 ID를 누르면 개별 NFT 화면으로 이동한다. **Refresh Metadata**를 누르면 ERC-721 `tokenURI(id)` 또는 ERC-1155 `uri(id)`가 가리키는 이름·속성·이미지를 갱신한다. 외부 원본을 읽지 못하면 마지막으로 가져온 데이터와 최신 시도의 상태를 표시한다. 컬렉션 대표 로고는 별도의 프로젝트 정보 승인본에서 읽는다. [Can Opener #15](http://127.0.0.1:3001/nft/0x6c7739c6bff4f51174484a7fe74ad04b7d14fd76/15)
+
 - 인덱서 업그레이드 시 기존 블록의 영수증을 백그라운드에서 처리한다. `/api/overview`의 `assetIndexedBlocks`와 `totalBlocks`를 비교해 진행률을 확인한다. 재시작 후에도 진행 상태가 유지된다.
 - 순위는 수집 구간의 전송 또는 민팅 건수 기준이다. 가격·시가총액·NFT 바닥가에는 별도 시장 데이터가 필요하다. 보유자 수는 수집된 전송에서 재구성한 수치다.
 - 거래 피드는 Seaport 1.5·1.6의 지원되는 단일 자산 주문에서 결제와 NFT 이동을 대조한다. 송금액이 포함된 NFT 전송만으로 매매 가격을 추정하지 않는다.
 - 라이브 인스턴스에서 컨트랙트 주소로 직접 검색하면 과거에 발행된 자산의 메타데이터를 RPC로 조회할 수 있다. 목록과 전송 흐름은 인덱싱된 블록 범위를 사용한다. [Popcateum 토큰 조회 예시](http://127.0.0.1:3001/token/0x67b21ae3c8d1d1b86c0290b49d854262ac1d9eeb)
 - 데모에는 ERC-20, ERC-721, ERC-1155 배치 전송 및 결제가 포함된 예제가 있다. 기존 데모에서도 `docker compose --profile demo up -d --build`로 업그레이드할 수 있다. 실체인과 데모는 개별 볼륨을 사용한다.
+
+## More
+
+상단 **More** 메뉴는 Etherscan의 Developer Tools, Smart Contract Tools, Explore, Services 순서를 따른다. 데스크톱에서는 네 열로 펼쳐지고 모바일에서는 상단 메뉴 안에서 탐색할 수 있다. [Etherscan 원본 메뉴](https://etherscan.io/gastracker)
+
+- **Developer Tools**에서 ABI 입력값 인코딩·디코딩, 네이티브 단위 변환, CSV 내보내기, 과거 시점의 잔액 조회, 서명된 거래 전파, 바이트코드 디스어셈블을 사용할 수 있다.
+- **Smart Contract Tools**는 검증된 소스·배포자 검색, 런타임 유사도 검색, 소스 파일 비교, 소스 검증, Code Reader와 Vyper 0.4.2·0.4.3 컴파일을 제공한다. Code Reader는 선택한 파일을 직접 읽을 수 있고, AI 질의는 사용자가 입력한 제공자 키로 브라우저에서 전송한다. Vyper는 내부 컴파일러 컨테이너에서 실행한다.
+- **Explore**는 가스 가격, DEX 거래와 거래쌍, RPC 노드 통계, 주소 라벨, PNS 도메인을 조회한다. 가스 오라클과 피어 수 이력은 서비스가 관측을 시작한 시점부터 쌓인다. DEX는 인덱싱된 V2·V3 형식의 이벤트를 사용한다.
+- **Services**는 토큰 사용 승인 조회·철회, 메시지 서명 검증·게시, 온체인 텍스트 메시지, 거래와 자산 이동의 상세 필터를 제공한다. Blockscan Chat은 원본과 동일하게 외부 서비스로 열린다.
 
 ## 검증
 

@@ -1,5 +1,6 @@
 import type { Standard, TokenMetadata, Transfer } from '#lib/assets/types.ts';
-import type { BlockchainPage, VerifiedContract } from '#lib/blockchain/views.ts';
+import type { BlockchainPage } from '#lib/blockchain/views.ts';
+import type { ContractWorkspaceData } from '#lib/detail/contract-views.ts';
 import type { AddressInfo, Block, PageResult, Tx } from '#lib/types.ts';
 
 export const walletTabs = [
@@ -64,5 +65,5 @@ export type Activity =
   | { kind: 'internal'; result: BlockchainPage }
   | { kind: 'analytics'; stats: WalletAnalytics }
   | { kind: 'assets' }
-  | { kind: 'contract'; contract: VerifiedContract }
+  | { kind: 'contract'; workspace: ContractWorkspaceData }
   | { kind: 'error'; message: string };

@@ -7,12 +7,14 @@
     title,
     subtitle = '',
     trail,
+    logoSrc,
     tools,
     children,
   }: {
     title: string;
     subtitle?: string;
     trail: string;
+    logoSrc?: string;
     tools?: Snippet;
     children: Snippet;
   } = $props();
@@ -21,6 +23,7 @@
 <div class="explorer container">
   <div class="explorer-heading" class:with-tools={!!tools}>
     <h1>
+      {#if logoSrc}<img class="title-logo" src={logoSrc} width="32" height="32" alt="" />{/if}
       {title}
       {#if subtitle}<span>{subtitle}</span>{/if}
     </h1>
@@ -32,3 +35,6 @@
   </div>
   {@render children()}
 </div>
+<style>
+  .title-logo {vertical-align:middle; margin-right:.35rem; object-fit:contain}
+</style>

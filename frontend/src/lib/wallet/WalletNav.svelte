@@ -2,8 +2,9 @@
   import { afterNavigate, goto } from '$app/navigation';
   import { ChevronDown, ListFilter } from '@lucide/svelte';
   import type { WalletTab } from './types';
+  import { contractFragmentRedirect } from '#lib/detail/contract-views.ts';
 
-  let { address, tab, verified }: { address: string; tab: WalletTab; verified: boolean } = $props();
+  let { address, tab, verified, isContract }: { address: string; tab: WalletTab; verified: boolean; isContract: boolean } = $props();
   const path = $derived('/address/' + address);
   const sections: [WalletTab, string][] = [
     ['transactions', 'Transactions'],
@@ -30,7 +31,6 @@
     tokentxnsErc1155: 'erc1155',
     mine: 'mined',
     analytics: 'analytics',
-    code: 'contract',
     assets: 'assets',
     'asset-multichain': 'assets',
     'asset-tokens': 'assets',
@@ -41,8 +41,13 @@
 
   function followHash() {
     const url = new URL(window.location.href);
+    const contractLink = isContract && contractFragmentRedirect(url);
+    if (contractLink) {
+      void goto(contractLink, { replace: true, reset: false });
+      return;
+    }
     const section = hashTabs[url.hash.slice(1)];
-    if (section && (section !== 'contract' || verified) && !url.searchParams.has('tab')) {
+    if (section && !url.searchParams.has('tab')) {
       url.hash = '';
       url.searchParams.set('tab', section);
       void goto(url, { replace: true, reset: false });
@@ -75,11 +80,11 @@
         {label}
       </a>
     {/each}
-    {#if verified}<a
+    {#if isContract}<a
         href={path + '?tab=contract'}
         aria-current={tab === 'contract' ? 'page' : undefined}
       >
-        Contract <span class="check" aria-label="Verified">✓</span>
+        Contract {#if verified}<span class="check" aria-label="Verified">✓</span>{/if}
       </a>{/if}
   </nav>
   <details bind:this={more}>

@@ -1,0 +1,100 @@
+.dev-panel {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+.dev-panel + .dev-panel {
+  margin-top: 1rem;
+}
+.dev-panel h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 1rem;
+}
+.dev-panel form,
+.dev-stack {
+  display: grid;
+  gap: 1rem;
+}
+.dev-panel label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.dev-panel :where(input:not([type='radio']), select, textarea) {
+  font: inherit;
+  line-height: 1.45;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  padding: 0.52rem 0.75rem;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.dev-panel select {
+  padding-right: 2.2rem;
+}
+.dev-panel textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+.dev-panel .mono,
+.dev-panel pre {
+  font-family: ui-monospace, monospace;
+  font-size: 0.86rem;
+}
+.dev-actions,
+.dev-radios {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.dev-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.dev-panel .secondary {
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--line);
+  background: var(--tint);
+  color: var(--ink);
+  border-radius: 0.45rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.84rem;
+}
+.dev-panel pre {
+  margin: 0.5rem 0 0;
+  background: var(--tint);
+  padding: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 0.45rem;
+  max-height: 30rem;
+  overflow: auto;
+}
+.dev-panel p {
+  margin: 0.45rem 0;
+}
+.dev-panel small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.dev-panel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.dev-panel .field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+@media (max-width: 600px) {
+  .dev-panel .field-pair {
+    grid-template-columns: 1fr;
+  }
+}

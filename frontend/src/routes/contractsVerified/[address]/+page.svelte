@@ -1,20 +1,19 @@
 <script lang="ts">
   import type { PageData } from './$types';
   import Frame from '#lib/detail/Frame.svelte';
-  import RecordNav from '#lib/detail/RecordNav.svelte';
-  import VerifiedCode from '#lib/detail/VerifiedCode.svelte';
+  import { afterNavigate, goto } from '$app/navigation';
+  import ContractWorkspace from '#lib/detail/ContractWorkspace.svelte';
+  import { contractFragmentRedirect } from '#lib/detail/contract-views.ts';
   let { data }: { data: PageData } = $props();
+  function followHash() {
+    const dest = contractFragmentRedirect(new URL(window.location.href), true);
+    if (dest) void goto(dest, { replace: true, reset: false });
+  }
+  afterNavigate(followHash);
 </script>
 
-<svelte:head><title>{data.contract.name} · Verified Source | PopcatScan</title></svelte:head>
-<Frame title="Contract" subtitle={data.contract.name} trail="Verified contract">
-  <RecordNav
-    label="Contract sections"
-    items={[
-      { text: 'Address', href: '/address/' + data.contract.address },
-      { text: 'Code', href: '/contractsVerified/' + data.contract.address, active: true },
-      { text: 'Verified Contracts', href: '/contractsVerified' },
-    ]}
-  />
-  {#key data.contract.address}<VerifiedCode contract={data.contract} />{/key}
+<svelte:window onhashchange={followHash} />
+<svelte:head><title>{data.name} · Verified Contract | PopcatScan</title></svelte:head>
+<Frame title="Contract" subtitle={data.name} trail="Verified contract">
+  <ContractWorkspace address={data.address} path={'/contractsVerified/' + data.address} data={data.workspace} standalone />
 </Frame>
