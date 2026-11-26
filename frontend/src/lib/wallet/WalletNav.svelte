@@ -1,0 +1,209 @@
+<script lang="ts">
+  import { afterNavigate, goto } from '$app/navigation';
+  import { ChevronDown, ListFilter } from '@lucide/svelte';
+  import type { WalletTab } from './types';
+
+  let { address, tab, verified }: { address: string; tab: WalletTab; verified: boolean } = $props();
+  const path = $derived('/address/' + address);
+  const sections: [WalletTab, string][] = [
+    ['transactions', 'Transactions'],
+    ['internal', 'Internal Transactions'],
+    ['erc20', 'Token Transfers (ERC-20)'],
+    ['erc721', 'NFT Transfers (ERC-721)'],
+    ['erc1155', 'NFT Transfers (ERC-1155)'],
+    ['mined', 'Blocks Produced'],
+    ['analytics', 'Analytics'],
+    ['assets', 'Assets'],
+  ];
+  const otherPages = [
+    ['/txCrossChain', 'Cross-Chain Transactions'],
+    ['/txsAA', 'AA Transactions'],
+    ['/txnAuthList', 'EIP-7702 Authorizations'],
+    ['/txsBeaconDeposit', 'Beacon Deposits'],
+    ['/txsBeaconWithdrawal', 'Beacon Withdrawals'],
+  ];
+  const hashTabs: Record<string, WalletTab> = {
+    transactions: 'transactions',
+    internaltx: 'internal',
+    tokentxns: 'erc20',
+    tokentxnsErc721: 'erc721',
+    tokentxnsErc1155: 'erc1155',
+    mine: 'mined',
+    analytics: 'analytics',
+    code: 'contract',
+    assets: 'assets',
+    'asset-multichain': 'assets',
+    'asset-tokens': 'assets',
+    'asset-nfts': 'assets',
+  };
+  let more: HTMLDetailsElement;
+  let trigger: HTMLElement;
+
+  function followHash() {
+    const url = new URL(window.location.href);
+    const section = hashTabs[url.hash.slice(1)];
+    if (section && (section !== 'contract' || verified) && !url.searchParams.has('tab')) {
+      url.hash = '';
+      url.searchParams.set('tab', section);
+      void goto(url, { replace: true, reset: false });
+    }
+  }
+  afterNavigate(() => {
+    if (more) more.open = false;
+    followHash();
+  });
+  function outside(event: PointerEvent) {
+    if (more.open && event.target instanceof Node && !more.contains(event.target))
+      more.open = false;
+  }
+  function escape(event: KeyboardEvent) {
+    if (more.open && event.key === 'Escape') {
+      more.open = false;
+      trigger.focus();
+    }
+  }
+</script>
+
+<svelte:window onpointerdown={outside} onkeydown={escape} onhashchange={followHash} />
+<div class="bar">
+  <nav aria-label="Address activity" data-sveltekit-reset="false">
+    {#each sections as [key, label]}
+      <a
+        href={key === 'transactions' ? path : path + '?tab=' + key}
+        aria-current={tab === key ? 'page' : undefined}
+      >
+        {label}
+      </a>
+    {/each}
+    {#if verified}<a
+        href={path + '?tab=contract'}
+        aria-current={tab === 'contract' ? 'page' : undefined}
+      >
+        Contract <span class="check" aria-label="Verified">✓</span>
+      </a>{/if}
+  </nav>
+  <details bind:this={more}>
+    <summary bind:this={trigger}>
+      <ListFilter size={14} /> Other Transactions <ChevronDown size={13} />
+    </summary>
+    <div class="menu">
+      {#each otherPages as [url, label]}
+        <a href={url + '?q=' + address}>{label}</a>
+      {/each}
+    </div>
+  </details>
+</div>
+
+<style>
+  .check {
+    color: var(--green);
+  }
+  a[aria-current='page'] .check {
+    color: white;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+    margin: 22px 0 12px;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    min-width: 0;
+    font-size: 0.79rem;
+    font-weight: 550;
+  }
+  nav a {
+    display: inline-block;
+    white-space: nowrap;
+    padding: 6px 9px;
+    border-radius: 6px;
+    color: var(--muted);
+    background: var(--tint);
+  }
+  nav a:hover {
+    background: var(--accent-tint);
+    color: var(--blue);
+    text-decoration: none;
+  }
+  nav a[aria-current='page'] {
+    color: white;
+    background: #0877bd;
+  }
+  details {
+    flex: none;
+    position: relative;
+    font-size: 0.8rem;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 6px 9px;
+  }
+  summary:hover {
+    background: var(--tint);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    z-index: 3;
+    width: max-content;
+    background: var(--panel);
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 5px 15px #10172215;
+  }
+  .menu a {
+    display: block;
+    padding: 6px 8px;
+    color: var(--ink);
+    border-radius: 4px;
+  }
+  .menu a:hover {
+    color: var(--blue);
+    background: var(--tint);
+    text-decoration: none;
+  }
+  @media (max-width: 1100px) {
+    .bar {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .menu {
+      left: 0;
+      right: auto;
+    }
+  }
+  @media (max-width: 650px) {
+    .bar {
+      margin-top: 16px;
+    }
+    nav {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      width: 100%;
+      padding: 4px 0 7px;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+    nav a {
+      scroll-margin-inline: 4px;
+    }
+  }
+</style>

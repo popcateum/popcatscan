@@ -1,0 +1,339 @@
+<script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import { afterNavigate, goto } from '$app/navigation';
+  import { page } from '$app/state';
+  import { ArrowUpRight, Search as SearchIcon, X } from '@lucide/svelte';
+  type Match = { name: string; detail: string; href: string };
+  let {
+    initial = '',
+    focusOnMount = false,
+    compact = false,
+  }: {
+    initial?: string;
+    focusOnMount?: boolean;
+    compact?: boolean;
+  } = $props();
+  let field: HTMLInputElement;
+  let root: HTMLDivElement;
+  let term = $state('');
+  let category = $state('all');
+  let focused = $state(false);
+  let selected = $state(-1);
+  let tokens = $state<Match[]>([]);
+  const id = $props.id();
+  const query = $derived(term.trim());
+  const results = $derived.by((): Match[] => {
+    if (!query) return [];
+    const exact: Match[] = [];
+    if ((category === 'all' || category === 'address') && /^0x[\da-f]{40}$/i.test(query))
+      exact.push({ name: query, detail: 'Address', href: '/address/' + query.toLowerCase() });
+    if ((category === 'all' || category === 'block') && /^\d{1,16}$/.test(query))
+      exact.push({ name: 'Block #' + query, detail: 'Block', href: '/block/' + query });
+    return [
+      ...exact,
+      ...tokens,
+      {
+        name: 'Search for “' + query + '”',
+        detail: 'All matching results',
+        href: '/search?' + new URLSearchParams({ q: query, type: category }),
+      },
+    ];
+  });
+  const expanded = $derived(focused && query.length > 0);
+  onMount(() => {
+    term = initial;
+    if (focusOnMount) field.focus();
+  });
+  afterNavigate(() => {
+    focused = false;
+    selected = -1;
+    if (compact) term = '';
+  });
+  $effect(() => {
+    const text = query;
+    const kind = category;
+    tokens = [];
+    selected = -1;
+    if (
+      !focused ||
+      !['all', 'token'].includes(kind) ||
+      text.length < 2 ||
+      /^(?:0x|\d+$)/i.test(text)
+    )
+      return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const reply = await fetch('/search/suggestions?' + new URLSearchParams({ q: text }), {
+          signal: controller.signal,
+        });
+        if (reply.ok) {
+          const matches: Match[] = await reply.json();
+          if (!controller.signal.aborted) tokens = matches;
+        }
+      } catch {
+        /* Search submission remains available independently. */
+      }
+    }, 220);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  });
+  function shortcut(event: KeyboardEvent) {
+    const el = event.target as HTMLElement;
+    if (
+      event.key === '/' &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !el.isContentEditable &&
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) &&
+      !document.querySelector('dialog[open]') &&
+      (compact ? page.url.pathname !== '/' : page.url.pathname === '/')
+    ) {
+      event.preventDefault();
+      field.focus();
+    }
+  }
+  function keys(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      focused = false;
+      selected = -1;
+    }
+    if (!expanded) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      selected =
+        (selected + (event.key === 'ArrowDown' ? 1 : selected < 0 ? 0 : -1) + results.length) %
+        results.length;
+      tick().then(() =>
+        document.getElementById(id + '-' + selected)?.scrollIntoView({ block: 'nearest' }),
+      );
+    } else if (event.key === 'Enter' && selected >= 0 && results[selected]) {
+      event.preventDefault();
+      void goto(results[selected].href);
+    }
+  }
+</script>
+
+<svelte:window onkeydown={shortcut} />
+<div
+  class="search-shell"
+  class:compact
+  bind:this={root}
+  onfocusout={(e) => {
+    if (!root.contains(e.relatedTarget as Node | null)) focused = false;
+  }}
+>
+  <form action="/search" method="GET" class="search" role="search">
+    {#if compact}<SearchIcon class="magnifier" size={16} aria-hidden="true" />{:else}
+      <select name="type" aria-label="Search category" bind:value={category}>
+        <option value="all">All Filters</option><option value="address">Addresses</option><option
+          value="tx"
+        >
+          Transactions
+        </option><option value="block">Blocks</option><option value="token">
+          Tokens &amp; NFTs
+        </option>
+      </select>
+    {/if}
+    <input
+      aria-label="Search by address, transaction hash, block or token"
+      name="q"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded={expanded}
+      aria-controls={expanded ? id : undefined}
+      aria-activedescendant={expanded && selected >= 0 ? id + '-' + selected : undefined}
+      bind:this={field}
+      bind:value={term}
+      onfocus={() => (focused = true)}
+      oninput={() => (focused = true)}
+      onkeydown={keys}
+      required
+      maxlength="100"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="Search by Address / Txn Hash / Block / Token"
+    />
+    {#if term}<button
+        class="clear"
+        type="button"
+        aria-label="Clear search"
+        onclick={() => {
+          term = '';
+          field.focus();
+        }}
+      >
+        <X size={15} />
+      </button>{/if}
+    {#if compact}
+      <button class="enter" type="submit" title="Search explorer" aria-label="Search explorer">
+        <kbd>{focused ? '↵' : '/'}</kbd>
+      </button>
+    {:else}<button class="submit" type="submit" aria-label="Search explorer">
+        <SearchIcon size={16} />
+      </button>{/if}
+  </form>
+  {#if expanded}
+    <ul class="suggestions" role="listbox" {id} aria-label="Search suggestions">
+      {#each results as result, i (result.href)}
+        <li role="option" id={id + '-' + i} aria-selected={selected === i}>
+          <a href={result.href} tabindex="-1" onpointerdown={(e) => e.preventDefault()}>
+            <span>{result.name}</span><small>{result.detail}</small><ArrowUpRight size={13} />
+          </a>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</div>
+
+<style>
+  .search-shell {
+    width: 100%;
+    position: relative;
+    color: var(--ink);
+    text-align: left;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    height: 46px;
+  }
+  .search:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgb(7 132 195 / 12%);
+  }
+  select {
+    flex: none;
+    border: 0;
+    border-right: 1px solid var(--line);
+    color: var(--ink);
+    background-color: var(--panel);
+    padding: 2px 10px;
+    font-weight: 500;
+    font-size: 0.875rem;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    padding: 5px 0.4rem;
+    font-size: 0.9375rem;
+  }
+  input:focus-visible {
+    outline: 0;
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+  button {
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    display: grid;
+    place-items: center;
+  }
+  .submit {
+    border-radius: 6px;
+    width: 39px;
+    align-self: stretch;
+    background: var(--primary);
+    color: #fff;
+  }
+  .submit:hover {
+    filter: brightness(0.92);
+  }
+  .compact .search {
+    height: 38px;
+    background: var(--tint);
+    padding: 4px 9px 4px 12px;
+  }
+  .compact .search:focus-within {
+    background: var(--panel);
+  }
+  .compact :global(.magnifier) {
+    color: var(--muted);
+    flex: none;
+  }
+  .compact input {
+    font-size: 0.875rem;
+  }
+  .enter {
+    padding: 0;
+  }
+  kbd {
+    font:
+      0.8rem ui-monospace,
+      monospace;
+    min-width: 19px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 0 3px;
+  }
+  .suggestions {
+    position: absolute;
+    z-index: 70;
+    top: calc(100% + 3px);
+    inset-inline: 0;
+    margin: 0;
+    padding: 5px;
+    list-style: none;
+    max-height: 15rem;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 6px 18px #1024371a;
+  }
+  .suggestions a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 9px;
+    font-size: 0.86rem;
+    border-radius: 5px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .suggestions span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+  .suggestions small {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .suggestions li[aria-selected='true'] a,
+  .suggestions a:hover {
+    background: var(--tint);
+    color: var(--blue);
+  }
+  @media (max-width: 575px) {
+    select {
+      display: none;
+    }
+    .search {
+      gap: 1px;
+    }
+    .compact .search {
+      padding-left: 8px;
+    }
+    .compact input {
+      font-size: 0.8rem;
+    }
+  }
+</style>

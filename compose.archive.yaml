@@ -1,0 +1,11 @@
+services:
+  indexer:
+    environment:
+      HISTORY_ARCHIVE: /chain-archive
+    volumes:
+      - type: bind
+        source: ${HISTORY_ARCHIVE_DIR:?Set the path to the local gpop ancient directory}
+        target: /chain-archive
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,0 +1,51 @@
+.record-fields {
+  padding-block: 0.7rem;
+}
+.record-fields dt {
+  color: var(--ink);
+}
+.record-fields .record-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.record-fields .record-inline .explorer-code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.record-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.4rem;
+  border-radius: 0.35rem;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+.record-badge.good {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 8%, var(--panel));
+  border-color: color-mix(in srgb, var(--green) 23%, var(--line));
+}
+.record-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.4rem;
+  border-radius: 0.3rem;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.record-step[aria-disabled] {
+  opacity: 0.45;
+}
+.record-clock {
+  color: var(--muted);
+  vertical-align: -2px;
+}

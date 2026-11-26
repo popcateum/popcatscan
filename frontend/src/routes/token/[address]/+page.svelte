@@ -1,0 +1,339 @@
+<script lang="ts">
+  import { Coins, FileCode2, Layers3 } from '@lucide/svelte';
+  import { afterNavigate, goto } from '$app/navigation';
+  import type { PageData } from './$types';
+  import { assetAmount, assetUnits, nameOf } from '#lib/assets/format.ts';
+  import { count, short } from '#lib/format.ts';
+  import Frame from '#lib/detail/Frame.svelte';
+  import CopyButton from '#lib/detail/CopyButton.svelte';
+  import Pager from '#lib/detail/Pager.svelte';
+  import Empty from '#lib/detail/Empty.svelte';
+  import RecordNav from '#lib/detail/RecordNav.svelte';
+  import Activity from '#lib/assets/Activity.svelte';
+  import HoldersOverview from '#lib/assets/HoldersOverview.svelte';
+  import VerifiedCode from '#lib/detail/VerifiedCode.svelte';
+  import '#lib/assets/assets.css';
+
+  let { data }: { data: PageData } = $props();
+  const asset = $derived(data.asset);
+  const nft = $derived(asset.standard !== 'ERC-20');
+  const holderPath = $derived(data.path + '?tab=holders');
+  const transferPath = $derived(data.path + '?tab=transfers');
+  const contractPath = $derived(data.path + '?tab=contract#code');
+  const supply = $derived(asset.totalSupply == null ? null : BigInt(asset.totalSupply));
+  const indexedQuantity = $derived(BigInt(asset.holdersOverview?.totalQuantity ?? '0'));
+  const denominator = $derived(supply && supply > 0n ? supply : indexedQuantity);
+  const hashTabs: Record<string, typeof data.tab> = {
+    '#code': 'contract',
+    '#balances': 'holders',
+    '#transfers': 'transfers',
+  };
+
+  function followHash() {
+    const url = new URL(window.location.href);
+    const section = hashTabs[url.hash];
+    if (section && section !== data.tab) {
+      url.searchParams.set('tab', section);
+      url.searchParams.delete('page');
+      void goto(url, { replace: true, reset: false });
+    }
+  }
+  afterNavigate(followHash);
+</script>
+
+<svelte:window onhashchange={followHash} />
+<svelte:head><title>{nameOf(asset)} | PopcatScan</title></svelte:head>
+<Frame
+  title={nft ? 'NFT Collection' : 'Token'}
+  subtitle={nameOf(asset) +
+    (asset.symbol && asset.symbol !== nameOf(asset) ? ' (' + asset.symbol + ')' : '')}
+  trail={nft ? 'NFT Collection' : 'Token Tracker'}
+>
+  <div class="standard">
+    {#if nft}<Layers3 size={13} />{:else}<Coins size={13} />{/if}{asset.standard}
+  </div>
+  <div class="summary-cards">
+    <section class="explorer-card">
+      <h2>Overview</h2>
+      <dl>
+        <div>
+          <dt>Total Supply</dt>
+          <dd>
+            {supply === null
+              ? 'Unavailable'
+              : nft
+                ? assetUnits(asset.totalSupply!, 0)
+                : assetAmount(asset.totalSupply!, asset.decimals, asset.symbol)}
+          </dd>
+        </div>
+        <div>
+          <dt>Holders</dt>
+          <dd>
+            {#if asset.indexed}<a href={holderPath}>
+                {count(asset.holderCount)}
+              </a>{:else}Unavailable{/if}
+          </dd>
+        </div>
+        <div>
+          <dt>Transfers</dt>
+          <dd><a href={transferPath}>{count(asset.transferCount)}</a></dd>
+        </div>
+      </dl>
+    </section>
+    <section class="explorer-card">
+      <h2>Activity</h2>
+      <dl>
+        <div>
+          <dt>Latest Transfer Block</dt>
+          <dd>
+            {#if asset.lastTransferBlock !== null}<a href={'/block/' + asset.lastTransferBlock}>
+                #{count(asset.lastTransferBlock)}
+              </a>{:else}—{/if}
+          </dd>
+        </div>
+        {#if asset.rank !== null}<div>
+            <dt>{nft ? 'Collection' : 'Token'} Rank by Transfers</dt>
+            <dd>#{count(asset.rank)}</dd>
+          </div>{/if}
+        {#if nft}<div>
+            <dt>Mint Events</dt>
+            <dd>
+              <a href={'/nft-latest-mints?contract=' + asset.address}>{count(asset.mintCount)}</a>
+            </dd>
+          </div>{/if}
+      </dl>
+    </section>
+    <section class="explorer-card">
+      <h2>Other Info</h2>
+      <dl>
+        <div>
+          <dt>
+            {nft ? 'Collection' : 'Token'} Contract{#if !nft && asset.decimals != null}
+              (with {asset.decimals} decimals){/if}
+          </dt>
+          <dd>
+            <FileCode2 size={14} />
+            <a class="explorer-code" href={'/address/' + asset.address} title={asset.address}>
+              {asset.address}
+            </a>
+            <CopyButton value={asset.address} label="contract address" />
+          </dd>
+        </div>
+        <div>
+          <dt>Network</dt>
+          <dd>{data.chainName}</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+  {#if !asset.indexed}<p class="source">
+      Metadata from the live contract. Indexed transfers and holders will appear here as transfer
+      events are collected.
+    </p>{/if}
+  <RecordNav
+    label="Token sections"
+    items={[
+      { text: 'Transfers', href: transferPath, active: data.tab === 'transfers' },
+      { text: 'Holders', href: holderPath, active: data.tab === 'holders' },
+      {
+        text: 'Contract',
+        href: contractPath,
+        active: data.tab === 'contract',
+        verified: asset.verifiedContract,
+      },
+      ...(nft
+        ? [
+            { text: 'Mints', href: '/nft-latest-mints?contract=' + asset.address },
+            { text: 'Trades', href: '/nft-trades?contract=' + asset.address },
+          ]
+        : [{ text: 'Token Flow', href: '/tokenflow?contract=' + asset.address }]),
+    ]}
+  />
+  {#if data.tab === 'holders'}
+    {@const result = data.holders}
+    <div id="balances" class="tab-panel">
+      {#key asset.address}<HoldersOverview {asset} />{/key}
+    </div>
+    <section class="explorer-card" aria-label="Token holders">
+      <div class="explorer-toolbar">
+        <span>
+          <strong>{count(result.total)}</strong> indexed {result.total === 1 ? 'holder' : 'holders'}
+        </span><Pager
+          page={result.page}
+          pageSize={result.pageSize}
+          total={result.total}
+          path={holderPath}
+        />
+      </div>
+      {#if result.items.length}
+        <div class="explorer-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th><th>Address</th><th class="explorer-right">
+                  Quantity
+                </th>{#if denominator > 0n}<th class="explorer-right">
+                    {supply && supply > 0n ? 'Percentage of supply' : 'Share of indexed balance'}
+                  </th>{/if}
+              </tr>
+            </thead>
+            <tbody>
+              {#each result.items as holder, i (holder.address)}<tr>
+                  <td>{count((result.page - 1) * result.pageSize + i + 1)}</td>
+                  <td>
+                    <a
+                      class="explorer-code"
+                      title={holder.address}
+                      href={'/address/' + holder.address}
+                    >
+                      {short(holder.address, 9)}
+                    </a>
+                    <CopyButton value={holder.address} label="holder address" />
+                  </td>
+                  <td class="explorer-right">
+                    {nft
+                      ? assetUnits(holder.quantity, 0)
+                      : assetAmount(holder.quantity, asset.decimals, asset.symbol)}
+                  </td>
+                  {#if denominator > 0n}<td class="explorer-right">
+                      {assetUnits(
+                        ((BigInt(holder.quantity) * 1000000n) / denominator).toString(),
+                        4,
+                      )}%
+                    </td>{/if}
+                </tr>{/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}<Empty
+          title={result.page > 1 ? 'No holders on this page' : 'No indexed holders'}
+        />{/if}
+      <div class="footer">
+        Positive balances from indexed transfer events.<Pager
+          page={result.page}
+          pageSize={result.pageSize}
+          total={result.total}
+          path={holderPath}
+        />
+      </div>
+    </section>
+  {:else if data.tab === 'contract'}
+    <section id="code" class="tab-panel" aria-label="Contract code">
+      {#if data.contract}
+        {#key data.contract.address}<VerifiedCode contract={data.contract} />{/key}
+      {:else}
+        <div class="explorer-card unverified">
+          <FileCode2 size={22} aria-hidden="true" />
+          <div>
+            <h2>Contract source not verified</h2>
+            <p>
+              Verified source code has not been registered for this address on {data.chainName}.
+            </p>
+            <a href={'/address/' + asset.address}>View contract address</a>
+          </div>
+        </div>
+      {/if}
+    </section>
+  {:else}
+    <div id="transfers" class="tab-panel">
+      <Activity
+        kind={data.activity.kind}
+        path={data.activity.path}
+        filters={data.activity.filters}
+        transfers={data.activity.transfers}
+        now={data.now}
+        single
+      />
+    </div>
+  {/if}
+</Frame>
+
+<style>
+  .standard {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: var(--tint);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: 0.16rem 0.55rem;
+    margin: 0 0 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 580;
+  }
+  .tab-panel {
+    scroll-margin-top: 6.5rem;
+  }
+  .unverified {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 1.25rem;
+  }
+  .unverified h2 {
+    margin-bottom: 0.25rem;
+  }
+  .unverified p {
+    color: var(--muted);
+    margin-bottom: 0.45rem;
+  }
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin: 0 0 1.3rem;
+  }
+  .summary-cards section {
+    min-width: 0;
+    padding: 1rem;
+  }
+  h2 {
+    margin: 0 0 1rem;
+    font-size: 0.96rem;
+    font-weight: 620;
+  }
+  dl,
+  dd {
+    margin: 0;
+  }
+  dl {
+    display: grid;
+    gap: 0.8rem;
+  }
+  dt {
+    text-transform: uppercase;
+    letter-spacing: 0.035em;
+    color: var(--muted);
+    font-size: 0.69rem;
+    margin: 0 0 0.18rem;
+  }
+  dd {
+    font-size: 0.87rem;
+    overflow-wrap: anywhere;
+  }
+  dd :global(svg) {
+    vertical-align: -2px;
+  }
+  .source,
+  .footer {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .source {
+    margin: 0 0 1rem;
+  }
+  .footer {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--line);
+    padding: 0.9rem 1.2rem;
+  }
+  @media (max-width: 760px) {
+    .summary-cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
