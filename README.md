@@ -93,6 +93,19 @@ docker compose --env-file .env.live.local exec -T api popcatscan admin bootstrap
 - **Branding and chain settings.** Owners can change the explorer title, logos, report policies, and indexing settings. To make an alternate RPC endpoint available for testing and selection, add its alias and URL to `POPCATSCAN_RPC_ENDPOINTS` in the deployment environment.
 - **MCP clients.** Create a scoped connection under **AI connections**. Clients connect to `/mcp` over Streamable HTTP with a bearer token or a registered OAuth client using PKCE. For a public deployment, set `PROFILE_ORIGIN` to the explorer's external HTTPS origin. Set `MCP_ALLOWED_ORIGINS` for browser clients hosted on additional origins.
 
+### Protect the admin console with Cloudflare Access
+
+Create a self-hosted Access application for the explorer hostname and the path `/admin`. Give it an Allow policy for your administrators and configure the sign-in method. The policy covers the login page, invitations, and the OAuth consent screen. After Access authentication, users sign in with their PopcatScan account. The explorer remains public and MCP clients use their existing credentials. [Cloudflare application paths](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/)
+
+Create a remotely managed tunnel for this deployment. Route the explorer hostname to `http://web:3000` with a final `http_status:404` rule. In the private deployment environment file, set `PROFILE_ORIGIN` to the external HTTPS origin, `CF_ACCESS_TEAM_DOMAIN` to the team hostname, `CF_ACCESS_AUD` to this Access application's audience, and `CLOUDFLARE_TUNNEL_TOKEN` to the connector token. The web server checks the Access assertion on every admin request. [Cloudflare token validation](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
+
+Append `compose.cloudflare.yaml` to the existing `COMPOSE_FILE`. For a Linux or macOS instance with archive indexing, the value is `compose.yaml:compose.archive.yaml:compose.cloudflare.yaml`. For an existing live deployment, use its environment file in both commands below. Once the connector is healthy, point a proxied CNAME for the public hostname at `<tunnel-id>.cfargotunnel.com`.
+
+```sh
+docker compose --env-file .env.live.local build web
+docker compose --env-file .env.live.local up -d --no-deps api web cloudflared
+```
+
 ## Development
 
 | Component | Entry point |

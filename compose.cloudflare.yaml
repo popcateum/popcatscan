@@ -1,0 +1,30 @@
+services:
+  api:
+    environment:
+      PROFILE_ORIGIN: ${PROFILE_ORIGIN:?Set the public HTTPS origin}
+  web:
+    environment:
+      CF_ACCESS_REQUIRED: 'true'
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:?Set the Access team domain}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:?Set the admin application audience}
+      ORIGIN: ${PROFILE_ORIGIN:?Set the public HTTPS origin}
+    networks:
+      - default
+      - tunnel
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    command: tunnel --no-autoupdate run --token-file /run/secrets/tunnel_token
+    secrets:
+      - tunnel_token
+    networks:
+      - tunnel
+    depends_on:
+      - web
+    restart: unless-stopped
+
+networks:
+  tunnel:
+
+secrets:
+  tunnel_token:
+    environment: CLOUDFLARE_TUNNEL_TOKEN

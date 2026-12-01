@@ -173,6 +173,19 @@ docker compose --env-file .env.popcateum.local --profile live exec -T api popcat
 - **AI connections**에서 연결별 권한, 만료, 변경 한도와 직접 처리할 수 있는 신고 사유·조치를 설정한다. 수동 Bearer 토큰은 발급할 때 한 번 표시된다. 읽기, 분류, 제안과 직접 처리는 개별 권한이다. AI에는 배정된 사건의 증거와 가명 식별 정보를 전달한다. 관리자 화면에서 개별 토큰·연결을 폐기하거나 전체 AI 연결을 중지할 수 있다.
 - 로컬 MCP URL은 [PopcatScan MCP](http://127.0.0.1:3001/mcp)다. AI 클라이언트에 Streamable HTTP 방식과 발급된 Bearer 토큰을 설정한다. OAuth 클라이언트는 **AI connections**에 콜백 주소를 등록한 뒤 표시된 Client ID를 사용한다. 외부 서비스 연결에는 해당 클라이언트에서 접근 가능한 HTTPS 도메인과 일치하는 `PROFILE_ORIGIN`이 필요하다. 브라우저에서 다른 출처로 호출해야 하면 `MCP_ALLOWED_ORIGINS`에 허용할 출처를 등록한다. OAuth 동의는 소유자가 하며 PKCE S256, 토큰 갱신·폐기를 지원한다.
 
+### Cloudflare Access로 관리자 콘솔 보호
+
+탐색기의 공개 호스트와 `/admin` 경로를 대상으로 자체 호스팅 Access 앱을 만들고, 관리자 허용 정책과 로그인 수단을 설정한다. 관리자 로그인·초대·OAuth 동의 화면에 이 정책이 적용된다. Access 인증을 마치면 기존 PopcatScan 계정으로 로그인한다. 탐색기는 공개되며 MCP 클라이언트는 기존 인증 방식을 사용한다. [Cloudflare 경로 정책](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/)
+
+이 배포용 원격 관리 터널을 만들고 공개 호스트를 `http://web:3000`에 연결한다. 마지막 규칙은 `http_status:404`로 지정한다. 비공개 배포 환경 파일에 공개 HTTPS 주소 `PROFILE_ORIGIN`, 팀 호스트명 `CF_ACCESS_TEAM_DOMAIN`, 해당 Access 앱의 대상 값 `CF_ACCESS_AUD`, 터널 연결 토큰 `CLOUDFLARE_TUNNEL_TOKEN`을 설정한다. 웹 서버는 관리자 요청마다 Access 토큰을 검증한다. [Cloudflare 토큰 검증](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
+
+기존 `COMPOSE_FILE`에 `compose.cloudflare.yaml`을 추가한다. Linux·macOS에서 아카이브 인덱싱을 사용한다면 `compose.yaml:compose.archive.yaml:compose.cloudflare.yaml`이 된다. 기존 메인넷을 업데이트할 때는 아래 명령의 환경 파일명을 현재 배포의 파일명으로 바꾼다. 터널 연결이 정상이면 공개 호스트의 프록시 CNAME을 `<터널 ID>.cfargotunnel.com`으로 연결한다.
+
+```sh
+docker compose --env-file .env.live.local build web
+docker compose --env-file .env.live.local up -d --no-deps api web cloudflared
+```
+
 ## 검증
 
 데모를 실행한 상태에서 API 연결, 페이지 단위 조회, 시드 적용 여부를 확인할 수 있다. `/api/overview`의 `dataMode`에는 데모에서 `demo`, 실체인 인덱서가 초기화된 뒤에는 `live`가 표시된다.

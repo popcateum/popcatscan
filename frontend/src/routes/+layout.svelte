@@ -70,7 +70,9 @@
         {#each columns as group}
           <section>
             <h2>{group.name}</h2>
-            {#each group.links as [label, href]}<a {href}>{label}</a>{/each}
+            {#each group.links as [label, href]}
+              <a {href} data-sveltekit-reload={href === '/admin' || undefined}>{label}</a>
+            {/each}
           </section>
         {/each}
       </div>

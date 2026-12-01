@@ -7,6 +7,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "start": "node build",
+    "test": "node --test tests/*.test.mjs",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
     "@lucide/svelte": "^1.79.0",
     "diff": "9.0.0",
     "ethers": "6.17.0",
+    "jose": "6.2.18",
     "qrcode-generator": "2.0.4"
   },
   "devDependencies": {
