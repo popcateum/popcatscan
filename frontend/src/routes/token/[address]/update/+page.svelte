@@ -11,6 +11,7 @@
   {#if data.receipt}
     <section class="explorer-card receipt">
       <h2>Request {data.receipt.status}</h2>
+      {#if data.receipt.reason}<p>{data.receipt.reason}</p>{/if}
       <p>Reference <code>{data.receipt.id}</code></p>
       <a href={'/token/' + data.asset.address}>View project profile</a>
     </section>

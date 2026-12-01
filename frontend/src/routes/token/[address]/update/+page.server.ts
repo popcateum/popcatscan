@@ -9,7 +9,7 @@ export const load: PageServerLoad = async ({ fetch, params, url }) => {
     api<Asset>(fetch, path),
     api<TokenProfile | null>(fetch, path + '/profile'),
     request
-      ? api<{ id: string; status: string }>(
+      ? api<{ id: string; status: string; reason?: string }>(
           fetch,
           path + '/profile/submissions/' + encodeURIComponent(request),
         )

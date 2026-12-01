@@ -1,0 +1,352 @@
+.adm-container {
+  color: var(--ink);
+  padding-block: 18px 40px;
+}
+.adm-container * {
+  box-sizing: border-box;
+}
+.adm-top,
+.adm-top > div,
+.adm-line,
+.adm-page-head,
+.adm-controls,
+.adm-account,
+.adm-mobile,
+.adm-side a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.adm-top {
+  justify-content: space-between;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 19px;
+}
+.adm-top > div {
+  font-size: 1.08rem;
+}
+.adm-top svg,
+.adm-icon {
+  color: var(--blue);
+}
+.adm-top a {
+  font-size: 0.85rem;
+}
+.adm-shell {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 205px minmax(0, 1fr);
+  gap: 22px;
+}
+.adm-content {
+  min-width: 0;
+}
+.adm-side,
+.adm-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.adm-card {
+  padding: 19px 21px;
+}
+.adm-side {
+  padding: 9px;
+}
+.adm-side nav > a {
+  padding: 9px 10px;
+  color: var(--muted);
+  border-radius: 7px;
+  font-weight: 500;
+  font-size: 0.86rem;
+}
+.adm-side nav > a[aria-current='page'],
+.adm-side nav > a:hover {
+  color: var(--blue);
+  background: var(--accent-tint);
+  text-decoration: none;
+}
+.adm-account {
+  border-top: 1px solid var(--line);
+  margin: 12px 3px 2px;
+  padding: 12px 5px 3px;
+  font-size: 0.82rem;
+}
+.adm-account small {
+  display: block;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+.adm-account form {
+  margin-left: auto;
+}
+.adm-account button,
+.adm-mobile {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px;
+}
+.adm-mobile {
+  display: none;
+}
+.adm-page-head {
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 15px;
+}
+.adm-container h1 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+}
+.adm-card h2,
+.adm-content h2 {
+  font-size: 1rem;
+  margin: 0 0 12px;
+}
+.adm-card h3 {
+  font-size: 0.88rem;
+}
+.adm-muted,
+.adm-subtle {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.adm-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.adm-stat {
+  padding: 16px;
+}
+.adm-stat span,
+.adm-stat small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.adm-stat strong {
+  display: block;
+  font-size: 1.6rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.adm-stat:hover {
+  text-decoration: none;
+}
+.adm-stack {
+  display: grid;
+  gap: 16px;
+}
+.adm-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.adm-card p {
+  overflow-wrap: anywhere;
+}
+.adm-form {
+  display: grid;
+  gap: 14px;
+}
+.adm-form label,
+.adm-label {
+  display: grid;
+  gap: 5px;
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+.adm-form input,
+.adm-form select,
+.adm-form textarea,
+.adm-controls select,
+.adm-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: 7px;
+  background-color: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+.adm-form select,
+.adm-controls select {
+  padding-right: 35px;
+}
+.adm-form textarea {
+  resize: vertical;
+}
+.adm-controls {
+  flex-wrap: wrap;
+}
+.adm-controls select {
+  width: auto;
+}
+.adm-primary,
+.adm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  padding: 8px 13px;
+  min-height: 35px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--tint);
+}
+.adm-primary {
+  background: #0784c3;
+  color: white;
+  border-color: #0784c3;
+}
+.adm-primary:disabled,
+.adm-button:disabled {
+  opacity: 0.55;
+}
+.adm-error,
+.adm-success {
+  border-radius: 7px;
+  padding: 9px 12px;
+  background: var(--tint);
+  color: var(--red);
+}
+.adm-success {
+  color: var(--green);
+}
+.adm-badge {
+  display: inline-block;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: var(--tint);
+  font-size: 0.74rem;
+  text-transform: capitalize;
+}
+.adm-table-wrap {
+  overflow-x: auto;
+}
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  text-align: left;
+}
+.adm-table td,
+.adm-table th {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.adm-table td.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.adm-table th {
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--tint);
+}
+.adm-empty {
+  margin: 16px 0;
+  color: var(--muted);
+}
+.adm-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 0.82rem;
+}
+.adm-mono {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+}
+.adm-image {
+  max-height: 180px;
+  max-width: 100%;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--tint);
+}
+.adm-dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 1rem;
+}
+.adm-dl dt {
+  color: var(--muted);
+}
+.adm-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.admin-auth {
+  width: min(410px, calc(100% - 32px));
+  margin: 28px auto;
+  padding: 26px;
+}
+.auth-wrap {
+  min-height: 460px;
+}
+.adm-icon {
+  display: inline-flex;
+  padding: 9px;
+  background: var(--accent-tint);
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+.admin-auth .adm-subtle {
+  display: inline-block;
+  margin-top: 15px;
+}
+@media (max-width: 850px) {
+  .adm-shell {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .adm-mobile {
+    display: flex;
+    width: 100%;
+  }
+  .adm-side nav {
+    display: none;
+  }
+  .adm-side nav.expanded {
+    display: block;
+  }
+  .adm-top {
+    margin-bottom: 12px;
+  }
+  .adm-card {
+    padding: 15px;
+  }
+  .adm-pair {
+    grid-template-columns: 1fr;
+  }
+  .adm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.adm-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

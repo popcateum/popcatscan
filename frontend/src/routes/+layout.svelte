@@ -30,6 +30,7 @@
         ['Token Tracker', '/tokens'],
         ['NFT Tracker', '/nft-top-contracts'],
         ['Explorer API', '/api-docs'],
+        ['Administration', '/admin'],
         ['Newsletter', '/newsletter'],
       ],
     },
