@@ -22,6 +22,8 @@ services:
       CHAIN_ID: ${CHAIN_ID:-1}
       CHAIN_NAME: ${CHAIN_NAME:-Ethereum Mainnet}
       RPC_URL: ${RPC_URL:-}
+      POPCATSCAN_RPC_ENDPOINTS: ${POPCATSCAN_RPC_ENDPOINTS:-}
+      CURRENCY_SYMBOL: ${CURRENCY_SYMBOL:-ETH}
       COMPILER_URL: http://compiler:8080
       BIND_ADDR: 0.0.0.0:8080
       PROFILE_ORIGIN: ${PROFILE_ORIGIN:-http://127.0.0.1:${WEB_PORT:-3000}}
@@ -89,6 +91,7 @@ services:
     environment:
       DATABASE_URL: postgres://explorer:${POSTGRES_PASSWORD:-explorer_local}@db/popcatscan
       RPC_URL: ${RPC_URL:-}
+      POPCATSCAN_RPC_ENDPOINTS: ${POPCATSCAN_RPC_ENDPOINTS:-}
       CHAIN_ID: ${CHAIN_ID:-1}
       CHAIN_NAME: ${CHAIN_NAME:-Ethereum Mainnet}
       START_BLOCK: ${START_BLOCK:-}

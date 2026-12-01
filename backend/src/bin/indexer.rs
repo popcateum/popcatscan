@@ -20,6 +20,7 @@ mod token_store;
 use std::{env, time::Duration};
 
 use anyhow::{Context, Result, ensure};
+use popcatscan::operations_runtime::{self as runtime, Runtime};
 use rpc::Node;
 use sqlx::PgPool;
 use store::Tip;
@@ -118,41 +119,117 @@ async fn main() -> Result<()> {
         )
         .init();
     let chain_id = setting("CHAIN_ID")?.unwrap_or(1);
-    let confirmations = setting("CONFIRMATIONS")?.unwrap_or(6);
-    let requested_start = setting("START_BLOCK")?;
-    let poll_seconds = setting("POLL_INTERVAL_SECS")?.unwrap_or(5);
+    let defaults = Runtime {
+        revision: 0,
+        rpc: "default".into(),
+        confirmations: Some(setting("CONFIRMATIONS")?.unwrap_or(6)),
+        start_block: setting("START_BLOCK")?,
+        poll_seconds: Some(setting("POLL_INTERVAL_SECS")?.unwrap_or(5)),
+    };
     ensure!(
-        poll_seconds > 0,
+        defaults.poll_seconds.is_some_and(|n| n > 0),
         "POLL_INTERVAL_SECS must be greater than zero"
     );
-    let interval = Duration::from_secs(poll_seconds as u64);
-    let node = Node::new(&env::var("RPC_URL").context("set RPC_URL")?)?;
     let pool = popcatscan::connect(&env::var("DATABASE_URL").context("set DATABASE_URL")?).await?;
-
-    let (remote_id, genesis, head) = loop {
-        match tokio::try_join!(node.chain_id(), node.hash(0), node.height()) {
-            Ok(identity) => break identity,
-            Err(error) => {
-                tracing::warn!("waiting for the RPC node: {error:#}");
-                sleep(interval).await;
+    let mut active = loop {
+        let target = runtime::desired(&pool).await?;
+        match prepare(&pool, chain_id, target, &defaults).await {
+            Ok(active) => break active,
+            Err(_) => {
+                if let Ok(previous) = sqlx::query_as::<_,Runtime>("SELECT revision,rpc,confirmations,poll_seconds,start_block FROM admin_runtime_status WHERE service='indexer'").fetch_one(&pool).await
+                    && let Ok(fallback) = prepare(&pool,chain_id,previous,&defaults).await {break fallback;}
+                if let Ok(fallback) = prepare(&pool, chain_id, defaults.clone(), &defaults).await {
+                    break fallback;
+                }
+                tracing::warn!("Waiting for a matching configured RPC.");
+                sleep(Duration::from_secs(5)).await;
             }
         }
     };
-    ensure!(
-        chain_id == remote_id,
-        "configured chain ID {chain_id} does not match RPC chain ID {remote_id}"
-    );
+    loop {
+        runtime::acknowledge(&pool, "indexer", &active.config, None).await?;
+        tracing::info!(
+            chain_id,
+            start = active.start,
+            revision = active.config.revision,
+            confirmations = active.config.confirmations,
+            "indexer ready"
+        );
+        let next = tokio::select! {
+            _ = workers(&pool, &active) => anyhow::bail!("Indexer workers stopped unexpectedly"),
+            changed = changed_runtime(&pool,chain_id,&active.config,&defaults) => changed,
+        };
+        active = next;
+    }
+}
+
+struct Active {
+    config: Runtime,
+    node: Node,
+    genesis: String,
+    start: i64,
+}
+
+async fn prepare(
+    pool: &PgPool,
+    id: i64,
+    mut config: Runtime,
+    defaults: &Runtime,
+) -> Result<Active> {
+    config.poll_seconds = config.poll_seconds.or(defaults.poll_seconds);
+    config.confirmations = config.confirmations.or(defaults.confirmations);
+    config.start_block = config.start_block.or(defaults.start_block);
+    let url = runtime::endpoints()?
+        .remove(&config.rpc)
+        .context("Unknown RPC candidate")?;
+    let node = Node::new(&url)?;
+    let (remote, genesis, height) = tokio::try_join!(node.chain_id(), node.hash(0), node.height())?;
+    ensure!(remote == id, "RPC chain ID mismatch");
     let start = store::initialize(
-        &pool,
-        chain_id,
+        pool,
+        id,
         &genesis,
-        requested_start.unwrap_or((head - confirmations).max(0)),
+        config
+            .start_block
+            .unwrap_or((height - config.confirmations.unwrap_or(6)).max(0)),
     )
     .await?;
-    tracing::info!(chain_id, start, confirmations, "indexer ready");
+    Ok(Active {
+        config,
+        node,
+        genesis,
+        start,
+    })
+}
+
+async fn changed_runtime(pool: &PgPool, id: i64, current: &Runtime, defaults: &Runtime) -> Active {
+    loop {
+        sleep(Duration::from_secs(5)).await;
+        let mut failure = None;
+        if let Ok(target) = runtime::desired(pool).await
+            && target.revision != current.revision
+        {
+            if let Ok(active) = prepare(pool, id, target, defaults).await {
+                return active;
+            }
+            failure = Some("The desired endpoint could not be verified against this database.");
+        }
+        if let Err(e) = runtime::acknowledge(pool, "indexer", current, failure).await {
+            tracing::warn!(%e,"Could not acknowledge runtime configuration");
+        }
+    }
+}
+
+async fn workers(pool: &PgPool, active: &Active) {
+    let node = &active.node;
+    let genesis = active.genesis.as_str();
+    let start = active.start;
+    let confirmations = active.config.confirmations.unwrap_or(6);
+    let requested_start = active.config.start_block;
+    let interval = Duration::from_secs(active.config.poll_seconds.unwrap_or(5) as u64);
     let follow_chain = async {
         loop {
-            if let Err(error) = sync(&pool, &node, &genesis, confirmations).await {
+            if let Err(error) = sync(pool, node, genesis, confirmations).await {
                 tracing::warn!("sync interrupted; retrying: {error:#}");
             }
             sleep(interval).await;
@@ -160,7 +237,7 @@ async fn main() -> Result<()> {
     };
     let fill_history = async {
         loop {
-            if let Err(error) = token_store::backfill(&pool, &node).await {
+            if let Err(error) = token_store::backfill(pool, node).await {
                 tracing::warn!("token backfill interrupted: {error:#}");
             }
             sleep(interval).await;
@@ -168,7 +245,7 @@ async fn main() -> Result<()> {
     };
     let update_metadata = async {
         loop {
-            if let Err(error) = token_store::refresh_metadata(&pool, &node).await {
+            if let Err(error) = token_store::refresh_metadata(pool, node).await {
                 tracing::warn!("metadata update interrupted: {error:#}");
             }
             sleep(interval).await;
@@ -176,7 +253,7 @@ async fn main() -> Result<()> {
     };
     let fill_protocol_history = async {
         loop {
-            match protocol::backfill(&pool, &node).await {
+            match protocol::backfill(pool, node).await {
                 Ok(true) => sleep(Duration::from_millis(100)).await,
                 Ok(false) => sleep(interval).await,
                 Err(error) => {
@@ -188,7 +265,7 @@ async fn main() -> Result<()> {
     };
     let fill_more_events = async {
         loop {
-            match more_events::backfill(&pool, &node).await {
+            match more_events::backfill(pool, node).await {
                 Ok(true) => sleep(Duration::from_millis(50)).await,
                 Ok(false) => sleep(interval).await,
                 Err(error) => {
@@ -204,8 +281,7 @@ async fn main() -> Result<()> {
         fill_history,
         update_metadata,
         fill_protocol_history,
-        head_watch::run(&pool, &node, start, confirmations, interval),
-        history::run(&pool, &node, &genesis, requested_start, interval)
+        head_watch::run(pool, node, start, confirmations, interval),
+        history::run(pool, node, genesis, requested_start, interval)
     );
-    Ok(())
 }

@@ -157,7 +157,7 @@ mod tests {
                 .unwrap()
         });
         let node = Node {
-            endpoint,
+            endpoint: std::sync::RwLock::new(endpoint),
             client: Client::new(),
             slots: Semaphore::new(1),
             cache: Mutex::new(HashMap::new()),

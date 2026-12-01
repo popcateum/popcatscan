@@ -33,7 +33,7 @@ struct CacheEntry {
 }
 
 pub struct Inspector {
-    endpoint: Url,
+    endpoint: std::sync::RwLock<Url>,
     client: Client,
     slots: Semaphore,
     cache: Mutex<HashMap<(i64, String), CacheEntry>>,
@@ -51,11 +51,16 @@ impl Inspector {
             .timeout(Duration::from_secs(4))
             .build()?;
         Ok(Arc::new(Self {
-            endpoint,
+            endpoint: std::sync::RwLock::new(endpoint),
             client,
             slots: Semaphore::new(4),
             cache: Mutex::new(HashMap::new()),
         }))
+    }
+
+    pub async fn set_endpoint(&self, url: Url) {
+        *self.endpoint.write().expect("RPC endpoint lock") = url;
+        self.cache.lock().await.clear();
     }
 
     pub async fn inspect(&self, chain_id: i64, address: &str) -> Result<Metadata> {
@@ -95,9 +100,10 @@ impl Inspector {
     }
 
     pub(crate) async fn rpc_response(&self, method: &str, params: Value) -> Result<Value> {
+        let endpoint = self.endpoint.read().expect("RPC endpoint lock").clone();
         let mut response = self
             .client
-            .post(self.endpoint.clone())
+            .post(endpoint)
             .json(&json!({"jsonrpc":"2.0","id":1,"method":method,"params":params}))
             .send()
             .await

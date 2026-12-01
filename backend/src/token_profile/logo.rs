@@ -74,7 +74,7 @@ fn riff(body: &[u8]) -> Vec<u8> {
 // Preserve the browser's compressed pixels without a second lossy encode.
 // Retain only a single image bitstream and optional transparency. Canvas
 // encoders can emit an sRGB ICC profile even after all source metadata is gone.
-fn static_webp(raw: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn static_webp(raw: &[u8]) -> Option<Vec<u8>> {
     if raw.get(..4)? != b"RIFF"
         || raw.get(8..12)? != b"WEBP"
         || u32::from_le_bytes(raw.get(4..8)?.try_into().ok()?) as usize != raw.len() - 8

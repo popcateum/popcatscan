@@ -127,7 +127,7 @@ async fn profile(State(cfg): State<Config>, Path(raw): Path<String>) -> Result<J
                 NOT EXISTS(SELECT FROM token_backfill_queue) AS receipts_complete,
                 (SELECT value FROM explorer_meta WHERE key='data_mode') AS data_mode,
                 (SELECT value FROM explorer_meta WHERE key='chain_id') AS chain_id,
-                (SELECT value FROM explorer_meta WHERE key='chain_name') AS chain_name
+                coalesce((SELECT display_name FROM admin_brand_versions ORDER BY revision DESC LIMIT 1),(SELECT value FROM explorer_meta WHERE key='chain_name')) AS chain_name
          FROM chain_totals totals LEFT JOIN
            (SELECT number,hash FROM blocks ORDER BY number DESC LIMIT 1) b ON TRUE",
     )

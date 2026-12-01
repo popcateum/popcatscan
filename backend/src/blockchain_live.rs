@@ -115,7 +115,7 @@ type Read<T> = std::result::Result<T, ReadError>;
 type SnapshotCache = HashMap<(i64, &'static str, Option<i64>), (Instant, Arc<Rows>)>;
 
 struct Node {
-    endpoint: Url,
+    endpoint: std::sync::RwLock<Url>,
     client: Client,
     slots: Semaphore,
     cache: Mutex<SnapshotCache>,
@@ -132,18 +132,26 @@ static NODE: LazyLock<Option<Node>> = LazyLock::new(|| {
         .build()
         .ok()?;
     Some(Node {
-        endpoint,
+        endpoint: std::sync::RwLock::new(endpoint),
         client,
         slots: Semaphore::new(3),
         cache: Mutex::new(HashMap::new()),
     })
 });
 
+pub(crate) async fn set_endpoint(url: Url) {
+    if let Some(node) = NODE.as_ref() {
+        *node.endpoint.write().expect("RPC endpoint lock") = url;
+        node.cache.lock().await.clear();
+    }
+}
+
 impl Node {
     async fn rpc_response(&self, method: &str, params: Value) -> Read<Value> {
+        let endpoint = self.endpoint.read().expect("RPC endpoint lock").clone();
         let mut response = self
             .client
-            .post(self.endpoint.clone())
+            .post(endpoint)
             .json(&json!({"jsonrpc":"2.0","id":1,"method":method,"params":params}))
             .send()
             .await

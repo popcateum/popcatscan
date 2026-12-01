@@ -3,6 +3,7 @@ use std::env;
 use anyhow::Context;
 use tokio::net::TcpListener;
 
+mod admin_settings;
 mod api;
 mod assets;
 mod blockchain;
@@ -66,6 +67,7 @@ async fn main() -> anyhow::Result<()> {
     blockchain_live::start_wallet_trace_index(&config);
     blockchain_live::start_verifier(&config);
     more_explore::start(&config);
+    admin_settings::start(&config);
     more_contracts::start(&config);
     axum::serve(listener, api::router(config)).await?;
     Ok(())

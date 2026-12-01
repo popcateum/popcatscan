@@ -17,6 +17,7 @@ use crate::api::{ApiError, Config, Result, normalize_hex};
 
 mod input;
 mod logo;
+pub(crate) use logo::static_webp as sanitize_admin_logo;
 mod proof;
 mod review;
 use input::{Draft, Profile};

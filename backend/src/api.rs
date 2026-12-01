@@ -37,6 +37,7 @@ pub fn router(config: Config) -> Router {
             get(address_transactions),
         )
         .route("/api/search", get(search))
+        .merge(crate::admin_settings::router())
         .merge(crate::assets::router())
         .merge(crate::nft::router())
         .merge(crate::token_profile::router())
@@ -628,7 +629,14 @@ async fn overview(State(cfg): State<Config>) -> Result<Json<Overview>> {
         .transpose()
         .map_err(|_| ApiError::InvalidChainId)?
         .unwrap_or(cfg.chain_id);
-    let chain_name = meta.get("chain_name").cloned().unwrap_or(cfg.chain_name);
+    let brand_name: Option<String> = sqlx::query_scalar(
+        "SELECT display_name FROM admin_brand_versions ORDER BY revision DESC LIMIT 1",
+    )
+    .fetch_one(&mut *db)
+    .await?;
+    let chain_name = brand_name
+        .or_else(|| meta.get("chain_name").cloned())
+        .unwrap_or(cfg.chain_name);
     let latest_blocks = blocks_at_or_below(&mut db, i64::MAX, 6).await?;
     let latest_block = latest_blocks.first().map(|block| block.number);
     let (total_blocks, total_transactions) =
