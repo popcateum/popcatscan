@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { Coins } from '@lucide/svelte';
   import type { WalletProfile } from './types';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import { assetAmount, assetUnits, tokenUrl } from '#lib/assets/format.ts';
   import TokenCell from '#lib/assets/TokenCell.svelte';
   import '#lib/assets/assets.css';
@@ -28,7 +30,7 @@
           <tr>
             <td>
               <div class="asset-cell">
-                <span class="asset-icon"><Coins size={16} /></span>
+                <span class="asset-icon">{#if page.data.branding?.chainLogo}<img src={page.data.branding.chainLogo} width="18" height="18" alt="" />{:else}<Coins size={16} />{/if}</span>
                 <div>
                   <strong>{symbol}</strong><span class="asset-sub">{profile.chainName}</span>
                 </div>

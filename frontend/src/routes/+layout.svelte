@@ -37,6 +37,7 @@
 </script>
 
 <svelte:head>
+  <link rel="icon" href={data.branding?.favicon || '/brand.svg'} />
   <meta
     name="description"
     content="Search indexed EVM blocks, transactions and addresses on PopcatScan."
@@ -61,7 +62,7 @@
       <div class="directory">
         <div class="about">
           <div class="powered">
-            <img src="/brand.svg" alt="" width="26" height="26" /> Powered by {network}
+            <img src={data.branding?.siteLogo || '/brand.svg'} alt="" width="26" height="26" /> Powered by {network}
           </div>
           <p>PopcatScan is a block explorer for the {network} network.</p>
         </div>

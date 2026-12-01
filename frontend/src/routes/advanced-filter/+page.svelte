@@ -5,7 +5,8 @@
   import { age, short } from '#lib/format.ts';
   import { datetime } from '#lib/detail/format.ts';
   import { assetUnits } from '#lib/assets/format.ts';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   let { data }: { data: PageData } = $props();
   const fields = [
     ['from', 'From address', 'text', '0x…'],

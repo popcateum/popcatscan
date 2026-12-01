@@ -1,9 +1,10 @@
 <script lang="ts">
   import ToolFrame from '#lib/more/ToolFrame.svelte';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import { convertUnit } from '#lib/more/devtools/units.ts';
   import '#lib/more/devtools/devtools.css';
-  const units = [
+  const units = $derived([
     'Wei',
     'KWei',
     'MWei',
@@ -15,7 +16,7 @@
     'M' + symbol,
     'G' + symbol,
     'T' + symbol,
-  ];
+  ]);
   let current = $state(0),
     value = $state('1000000000000000000');
   const values = $derived.by(() => {

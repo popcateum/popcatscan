@@ -4,7 +4,8 @@
   import { invalidate } from '$app/navigation';
   import { Fuel, Gauge, Zap } from '@lucide/svelte';
   import Frame from '#lib/more/ToolFrame.svelte';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import { short } from '#lib/format.ts';
   import { assetUnits } from '#lib/assets/format.ts';
   import { utc, gwei } from '#lib/explore/data.ts';

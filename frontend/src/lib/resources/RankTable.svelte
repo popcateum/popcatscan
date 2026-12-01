@@ -2,7 +2,8 @@
   import type { Board, Ranking } from './data';
   import { count, short } from '#lib/format.ts';
   import { units } from '#lib/detail/format.ts';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   let {
     board,
     rows,

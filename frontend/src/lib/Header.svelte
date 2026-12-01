@@ -21,7 +21,8 @@
   import Ether from './Ether.svelte';
   import Search from './Search.svelte';
   import { gasPrice, usd } from './format';
-  import { symbol } from './network';
+  import { currencySymbol, DEFAULT_HEADER_TITLE } from './network';
+  const symbol = $derived(currencySymbol());
   import type { LayoutData } from '../routes/$types';
   let { data }: { data: LayoutData } = $props();
   let menu = $state(''),
@@ -206,7 +207,7 @@
       aria-expanded={menu === name}
       onclick={(e) => toggle(name, e)}
     >
-      {#if data.overview?.chainId === 1}<Ether size={17} />{:else}<Network size={16} />{/if}
+      {#if data.branding?.chainLogo}<img src={data.branding.chainLogo} width="19" height="19" alt="" />{:else if data.overview?.chainId === 1}<Ether size={17} />{:else}<Network size={16} />{/if}
     </button>
     {#if menu === name}
       <div class="popover utility-pop network-info">
@@ -244,7 +245,10 @@
 <header bind:this={header}>
   <div class="container nav">
     <div class="brand-group">
-      <Brand />
+      <Brand
+        name={data.branding?.headerTitle || DEFAULT_HEADER_TITLE}
+        src={data.branding?.siteLogo || '/brand.svg'}
+      />
       {#if data.overview?.dataMode === 'demo'}<span
           class="dataset"
           title="Generated sample blocks and transactions"
@@ -495,6 +499,15 @@
   }
   .brand-group {
     gap: 9px;
+    min-width: 0;
+  }
+  .nav {
+    column-gap: 12px;
+  }
+  .mobile-tools,
+  .nav nav,
+  .dataset {
+    flex-shrink: 0;
   }
   .dataset,
   .badge {

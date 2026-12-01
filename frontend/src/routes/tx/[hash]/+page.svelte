@@ -11,7 +11,8 @@
   import RecordMore from '#lib/detail/RecordMore.svelte';
   import RecordNav from '#lib/detail/RecordNav.svelte';
   import { age, datetime, method, num, short, units } from '#lib/detail/format.ts';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import '#lib/detail/record.css';
   let { data }: { data: PageData } = $props();
   const tx = $derived(data.tx);

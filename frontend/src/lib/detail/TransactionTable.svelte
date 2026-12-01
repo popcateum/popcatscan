@@ -2,7 +2,8 @@
   import type { Snippet } from 'svelte';
   import { Eye } from '@lucide/svelte';
   import type { PageResult, Tx } from '#lib/types.ts';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import { age, datetime, method, num, short, units } from './format';
   import ListFooter from './ListFooter.svelte';
   import ListDownload from './ListDownload.svelte';

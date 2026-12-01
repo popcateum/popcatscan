@@ -14,7 +14,8 @@
   import HelpTooltip from '#lib/detail/HelpTooltip.svelte';
   import { age, datetime, num, short, units } from '#lib/detail/format.ts';
   import { usd } from '#lib/format.ts';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import AddressQr from '#lib/wallet/AddressQr.svelte';
   import HoldingsMenu from '#lib/wallet/HoldingsMenu.svelte';
   import NameTag from '#lib/wallet/NameTag.svelte';
@@ -103,7 +104,7 @@
         <div>
           <dt>{symbol} Balance</dt>
           <dd class="balance">
-            <span class="coin" aria-hidden="true"><Coins size={13} /></span>
+            <span class="coin" aria-hidden="true">{#if data.branding?.chainLogo}<img src={data.branding.chainLogo} width="16" height="16" alt="" />{:else}<Coins size={13} />{/if}</span>
             {#if profile?.balanceWei != null}
               <span title={profile.balanceWei + ' wei'}>
                 {units(profile.balanceWei, 18)}
@@ -208,7 +209,7 @@
         <div>
           <dt>Network</dt>
           <dd class="network-name">
-            <Network size={14} />{chain}
+            {#if data.branding?.chainLogo}<img src={data.branding.chainLogo} width="16" height="16" alt="" />{:else}<Network size={14} />{/if}{chain}
             {#if chainId != null}<span class="chain-id">Chain ID {chainId}</span>{/if}
           </dd>
         </div>

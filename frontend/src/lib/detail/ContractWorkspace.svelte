@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import ContractInteraction from './ContractInteraction.svelte';
   import RecordNav from './RecordNav.svelte';
   import VerifiedCode from './VerifiedCode.svelte';

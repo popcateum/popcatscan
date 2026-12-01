@@ -3,7 +3,8 @@
   import { untrack } from 'svelte';
   import { Transaction } from 'ethers/transaction';
   import { formatEther } from 'ethers/utils';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import { errorMessage } from '#lib/contracts/interaction.ts';
   import ToolFrame from '#lib/more/ToolFrame.svelte';
   import '#lib/more/devtools/devtools.css';

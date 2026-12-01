@@ -6,7 +6,8 @@
   import ListFooter from '#lib/detail/ListFooter.svelte';
   import ListStats from '#lib/detail/ListStats.svelte';
   import CopyButton from '#lib/detail/CopyButton.svelte';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import Pager from '#lib/detail/Pager.svelte';
   import Empty from '#lib/detail/Empty.svelte';
   import { age, datetime, num, short, units } from '#lib/detail/format.ts';

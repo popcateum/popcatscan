@@ -1,7 +1,8 @@
 <script lang="ts">
   import { ArrowRight, Box, FileText, Layers3 } from '@lucide/svelte';
   import { age, amount, short } from './format';
-  import { symbol } from './network';
+  import { currencySymbol } from './network';
+  const symbol = $derived(currencySymbol());
   import type { Overview } from './types';
   import CustomizeFeed from './CustomizeFeed.svelte';
   import { feedNames, type FeedKind } from './dashboard';

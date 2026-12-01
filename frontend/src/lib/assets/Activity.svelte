@@ -9,7 +9,8 @@
   import Empty from '#lib/detail/Empty.svelte';
   import { datetime } from '#lib/detail/format.ts';
   import { age, count, short } from '#lib/format.ts';
-  import { symbol as nativeSymbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const nativeSymbol = $derived(currencySymbol());
   import { assetAmount, assetUnits, tokenUrl, zeroAddress } from './format';
   import TokenCell from './TokenCell.svelte';
   import Wallet from './Wallet.svelte';

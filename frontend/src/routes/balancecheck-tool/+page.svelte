@@ -2,7 +2,8 @@
   import { untrack } from 'svelte';
   import ToolFrame from '#lib/more/ToolFrame.svelte';
   import { convertUnit } from '#lib/more/devtools/units.ts';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import type { PageData } from './$types';
   import '#lib/more/devtools/devtools.css';
   let { data }: { data: PageData } = $props();

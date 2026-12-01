@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { WalletAnalytics } from './types';
   import { num, units } from '#lib/detail/format.ts';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import ChartTooltip from '#lib/charts/ChartTooltip.svelte';
   import { ChartInspection } from '#lib/charts/inspection.svelte.ts';
   import Empty from '#lib/detail/Empty.svelte';

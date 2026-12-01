@@ -1,7 +1,8 @@
 <script lang="ts">
   import CopyButton from '#lib/detail/CopyButton.svelte';
   import { age, datetime, short, units } from '#lib/detail/format.ts';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   import type { Column, Row } from './views';
 
   let {

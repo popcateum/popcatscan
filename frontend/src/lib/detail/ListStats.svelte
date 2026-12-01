@@ -3,7 +3,8 @@
   import { gasPrice as formatGasPrice } from '#lib/format.ts';
   import { units, num } from './format';
   import type { ListSummary } from './listing';
-  import { symbol } from '#lib/network.ts';
+  import { currencySymbol } from '#lib/network.ts';
+  const symbol = $derived(currencySymbol());
   let {
     summary,
     mode,

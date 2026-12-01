@@ -4,7 +4,8 @@
   import { count, gasPrice, usd } from './format';
   import HistoryChart from './HistoryChart.svelte';
   import Ether from './Ether.svelte';
-  import { symbol } from './network';
+  import { currencySymbol } from './network';
+  const symbol = $derived(currencySymbol());
   let { data }: { data: LayoutData } = $props();
   const o = $derived(data.overview);
   const q = $derived(data.market);
@@ -14,7 +15,7 @@
   <div class="prices group">
     <div class="metric">
       <div class="icon">
-        {#if o?.chainId === 1}<Ether size={27} />{:else}<Network size={23} />{/if}
+        {#if data.branding?.chainLogo}<img src={data.branding.chainLogo} width="27" height="27" alt="" />{:else if o?.chainId === 1}<Ether size={27} />{:else}<Network size={23} />{/if}
       </div>
       <div>
         {#if o?.chainId === 1}<span class="cap">Ether price</span>
