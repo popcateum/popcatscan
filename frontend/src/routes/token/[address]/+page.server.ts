@@ -1,3 +1,4 @@
+import { reportNotices } from '#lib/server/report-notices.ts';
 import type { PageServerLoad } from './$types';
 import type { Asset, TokenProfile } from '#lib/assets/types.ts';
 import { loadContractCode } from '#lib/server/contract-code.ts';
@@ -11,10 +12,11 @@ export const load: PageServerLoad = async (event) => {
   const [asset, profile] = await Promise.all([
     api<Asset>(event.fetch, path), api<TokenProfile | null>(event.fetch, path + '/profile').catch(() => null)
   ]);
+  const notices = await reportNotices(event.fetch, asset.standard === 'ERC-20' ? 'token':'collection', asset.address);
   const query = event.url.searchParams;
   const section = query.get('tab');
   if (section === 'contract' || section === 'code') {
-    return { asset, profile, path, tab: 'contract' as const, workspace: await loadContractCode(event.fetch, asset.address, query.get('view')) };
+    return { notices, asset, profile, path, tab: 'contract' as const, workspace: await loadContractCode(event.fetch, asset.address, query.get('view')) };
   }
   // Existing links to a transfer page or a filtered transfer list keep their original meaning.
   const transferQuery = ['page', 'address', 'tx', 'days', 'tokenId'].some((key) => query.has(key));
@@ -23,12 +25,12 @@ export const load: PageServerLoad = async (event) => {
       event.fetch,
       path + '/holders?page=' + pageOf(event.url),
     );
-    return { asset, profile, path, tab: 'holders' as const, holders };
+    return { notices, asset, profile, path, tab: 'holders' as const, holders };
   }
   const activity = await loadStream(
     event,
     asset.standard === 'ERC-20' ? 'tokens' : 'nfts',
     asset.address,
   );
-  return { asset, profile, path, tab: 'transfers' as const, activity };
+  return { notices, asset, profile, path, tab: 'transfers' as const, activity };
 };

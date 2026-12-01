@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReportTools from '#lib/reports/ReportTools.svelte';
   import {
     ArrowUpRight,
     BadgeCheck,
@@ -94,6 +95,7 @@
     </div>
   {/if}
 
+  {#if kind === 'Contract'}<ReportTools kind="contract" {address} notices={data.notices} live={data.overview?.dataMode === 'live'}/>{/if}
   <div class="summary">
     <section class="panel summary-card" aria-labelledby="wallet-overview">
       <h2 id="wallet-overview">Overview</h2>

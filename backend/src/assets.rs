@@ -263,7 +263,7 @@ async fn ranked_assets(
             SELECT *, count(*) OVER () AS count_for_page FROM filtered ORDER BY rank LIMIT $7 OFFSET $8
         )
         SELECT page.*, h.*, TRUE AS indexed, NULL::text AS total_supply,
-               EXISTS(SELECT FROM approved_token_profiles p WHERE p.address=page.address AND p.has_logo) AS has_logo,
+               EXISTS(SELECT FROM visible_token_profiles p WHERE p.address=page.address AND p.has_logo) AS has_logo,
                CASE WHEN page.standard='ERC-20' THEN 0 ELSE
                  (SELECT count(*) FROM nft_trades n JOIN blocks b ON b.number=n.block_number
                   WHERE n.contract_address=page.address AND ($1::bigint IS NULL OR b.timestamp >= $1))
@@ -386,7 +386,7 @@ async fn token(State(cfg): State<Config>, Path(address): Path<String>) -> Result
         return Ok(Json(asset));
     }
     let has_logo = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT FROM approved_token_profiles WHERE address=$1 AND has_logo)",
+        "SELECT EXISTS(SELECT FROM visible_token_profiles WHERE address=$1 AND has_logo)",
     )
     .bind(&address)
     .fetch_one(&mut *db)
@@ -571,7 +571,7 @@ impl EventQuery {
             .push(" LIMIT ").push_bind(slice.limit)
             .push(" OFFSET ").push_bind(slice.offset)
             .push(") ").push(columns)
-            .push(", EXISTS(SELECT FROM approved_token_profiles profile WHERE profile.address=t.address AND profile.has_logo) AS has_logo")
+            .push(", EXISTS(SELECT FROM visible_token_profiles profile WHERE profile.address=t.address AND profile.has_logo) AS has_logo")
             .push(" FROM page e JOIN tokens t ON t.address = e.contract_address JOIN blocks b ON b.number = e.block_number");
         if matches!(self.kind, Events::Trades) {
             sql.push(" LEFT JOIN tokens p ON p.address = e.payment_token");

@@ -19,6 +19,7 @@ mod input;
 mod logo;
 pub(crate) use logo::static_webp as sanitize_admin_logo;
 mod proof;
+pub(crate) use proof::signed as verify_wallet_signature;
 mod review;
 use input::{Draft, Profile};
 pub(crate) use review::review;
@@ -60,7 +61,7 @@ async fn anchor(cfg: &Config) -> Result<Anchor> {
     ))
 }
 
-fn origin() -> Result<String> {
+pub(crate) fn origin() -> Result<String> {
     let url = std::env::var("PROFILE_ORIGIN")
         .ok()
         .and_then(|s| Url::parse(&s).ok())
@@ -102,7 +103,7 @@ fn message(
     )
 }
 
-fn uuid(raw: &str) -> Result<&str> {
+pub(crate) fn uuid(raw: &str) -> Result<&str> {
     if raw.len() == 36
         && raw.bytes().enumerate().all(|(i, b)| {
             if matches!(i, 8 | 13 | 18 | 23) {
@@ -253,14 +254,14 @@ async fn public_profile(
     let address = normalize_hex(&raw, 40)?;
     let profile=sqlx::query_scalar("SELECT jsonb_build_object('address',address,'website',website,
         'description',description,'logoUrl',CASE WHEN has_logo THEN '/api/token/'||address||'/logo' END)
-        FROM approved_token_profiles WHERE address=$1").bind(address).fetch_optional(&cfg.db).await?;
+        FROM visible_token_profiles WHERE address=$1").bind(address).fetch_optional(&cfg.db).await?;
     Ok(Json(profile))
 }
 
 async fn logo(State(cfg): State<Config>, Path(raw): Path<String>) -> Result<Response> {
     let address = normalize_hex(&raw, 40)?;
     let bytes: Vec<u8> = sqlx::query_scalar(
-        "SELECT s.logo_webp FROM approved_token_profiles p
+        "SELECT s.logo_webp FROM visible_token_profiles p
         JOIN token_profile_submissions s ON s.id=p.logo_submission_id WHERE p.address=$1 AND p.has_logo AND s.logo_webp IS NOT NULL",
     )
     .bind(address)
@@ -271,7 +272,7 @@ async fn logo(State(cfg): State<Config>, Path(raw): Path<String>) -> Result<Resp
         [
             (header::CONTENT_TYPE, "image/webp"),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-            (header::CACHE_CONTROL, "public, max-age=60"),
+            (header::CACHE_CONTROL, "no-cache"),
         ],
         bytes,
     )

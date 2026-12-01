@@ -1,3 +1,4 @@
+import { reportNotices } from '#lib/server/report-notices.ts';
 import { isHttpError } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import type { Standard } from '#lib/assets/types.ts';
@@ -83,5 +84,6 @@ export const load: PageServerLoad = async ({ fetch, params, url }) => {
       };
     }
   }
-  return { tab, activity: await loadActivity(), activityPath, direction, block };
+  const [activity, notices] = await Promise.all([loadActivity(), reportNotices(fetch, 'contract',params.address)]);
+  return { tab, activity, notices, activityPath, direction, block };
 };

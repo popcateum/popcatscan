@@ -37,6 +37,7 @@ pub fn router(config: Config) -> Router {
             get(address_transactions),
         )
         .route("/api/search", get(search))
+        .merge(crate::admin_reports::router())
         .merge(crate::admin_settings::router())
         .merge(crate::assets::router())
         .merge(crate::nft::router())

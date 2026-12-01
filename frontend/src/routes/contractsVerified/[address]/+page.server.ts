@@ -1,3 +1,4 @@
+import { reportNotices } from '#lib/server/report-notices.ts';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { loadContractCode } from '#lib/server/contract-code.ts';
@@ -7,5 +8,5 @@ export const load: PageServerLoad = async ({ params, fetch, url }) => {
   const address = params.address.toLowerCase();
   const workspace = await loadContractCode(fetch, address, url.searchParams.get('view'));
   if (!workspace.verifiedName) error(404, 'No verified source for this contract.');
-  return { address, name: workspace.verifiedName, workspace };
+  return { notices: await reportNotices(fetch,'contract',address), address, name: workspace.verifiedName, workspace };
 };

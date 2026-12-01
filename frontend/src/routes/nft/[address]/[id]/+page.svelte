@@ -6,5 +6,5 @@
 
 <svelte:head><title>{data.item.metadata?.name || (data.item.collection ?? 'NFT') + ' #' + data.item.id} | PopcatScan</title></svelte:head>
 {#key data.item.address + '/' + data.item.id}
-  <NftDetails item={data.item} notice={form?.notice ?? ''} />
+  <NftDetails item={data.item} notices={data.notices} notice={form?.notice ?? ''} />
 {/key}

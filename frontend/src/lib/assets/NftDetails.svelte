@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReportTools from '#lib/reports/ReportTools.svelte';
   import { enhance, type SubmitFunction } from '$app/forms';
   import { invalidate } from '$app/navigation';
   import { onMount } from 'svelte';
@@ -9,7 +10,7 @@
   import { zeroAddress } from './format.ts';
   import type { NftItem } from './nft.ts';
 
-  let { item, notice }: { item: NftItem; notice: string } = $props();
+  let { item, notices, notice }: { item: NftItem; notices:string[]; notice: string } = $props();
   let refreshForm = $state<HTMLFormElement>();
   let submitting = $state(false);
   const title = $derived(item.metadata?.name || (item.collection ?? 'NFT') + ' #' + item.id);
@@ -32,6 +33,7 @@
 </script>
 
 <Frame title="NFT" subtitle={title} trail="NFT item">
+  <ReportTools kind="nft" address={item.address} tokenId={item.id} {notices} live={item.live}/>
   <div class="nft-grid">
     <section class="explorer-card artwork" aria-label="NFT image">
       {#if item.hasImage}

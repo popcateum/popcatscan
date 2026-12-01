@@ -44,7 +44,7 @@ fn eoa_signature(wallet: &str, message: &str, signature: &[u8]) -> bool {
         .is_some_and(|address| wallet.parse::<Address>().ok() == Some(address))
 }
 
-async fn signed(
+pub(crate) async fn signed(
     node: &Inspector,
     wallet: &str,
     message: &str,
@@ -52,7 +52,7 @@ async fn signed(
     hash: &str,
 ) -> Result<()> {
     let bad =
-        || ApiError::BadRequest("The signature does not match this wallet and profile update.");
+        || ApiError::BadRequest("The signature does not match this wallet and signed message.");
     if signature.len() > 2 + 8192 * 2 || !signature.starts_with("0x") {
         return Err(bad());
     }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ReportTools from '#lib/reports/ReportTools.svelte';
   import { Coins, FileCode2, Layers3 } from '@lucide/svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import type { PageData } from './$types';
@@ -55,6 +56,7 @@
   trail={nft ? 'NFT Collection' : 'Token Tracker'}
   logoSrc={data.profile?.logoUrl ? data.path + '/logo' : undefined}
 >
+  <ReportTools kind={nft ? 'collection':'token'} address={asset.address} notices={data.notices} live={data.overview?.dataMode === 'live'}/>
   <div class="standard">
     {#if nft}<Layers3 size={13} />{:else}<Coins size={13} />{/if}{asset.standard}
   </div>

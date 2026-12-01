@@ -1,3 +1,4 @@
+import { reportNotices } from '#lib/server/report-notices.ts';
 import { fail } from '@sveltejs/kit';
 import { API_BASE_URL } from '$app/env/private';
 import type { PageServerLoad, Actions } from './$types';
@@ -10,7 +11,8 @@ function path(params: { address: string; id: string }) {
 
 export const load: PageServerLoad = async ({ fetch, params, depends }) => {
   depends('explorer:nft-item');
-  return { item: await api<NftItem>(fetch, path(params)) };
+  const [item, notices] = await Promise.all([api<NftItem>(fetch,path(params)),reportNotices(fetch,'nft',params.address,params.id)]);
+  return {item, notices};
 };
 
 export const actions: Actions = {

@@ -41,7 +41,7 @@ async fn item(cfg: &Config, address: &str, id: U256) -> Result<Json<Value>> {
            'lastTransfer',last.tx_hash,'lastBlock',last.block_number,'recipient',last.to_address,
            'live', EXISTS(SELECT FROM explorer_meta WHERE key='data_mode' AND value='live') AND
                    EXISTS(SELECT FROM explorer_meta WHERE key='chain_id' AND value=$3),
-           'metadata',m.metadata,'uri',m.token_uri,'hasImage',m.thumbnail IS NOT NULL,
+           'metadata',m.metadata,'uri',m.token_uri,'hasImage',m.thumbnail IS NOT NULL AND NOT EXISTS(SELECT FROM report_overlays o WHERE o.kind='nft' AND o.address=t.address AND o.token_id=$2::text AND o.action='hide_image'),
            'updatedAt',extract(epoch FROM m.updated_at)::bigint,'checkedAt',extract(epoch FROM m.checked_at)::bigint,
            'refreshing',coalesce(m.checking_since > now()-interval '60 seconds',false),'error',m.error)
          FROM tokens t
@@ -138,7 +138,7 @@ async fn image(
 ) -> Result<impl IntoResponse> {
     let (address, id) = key(raw)?;
     let data: Option<Vec<u8>>=sqlx::query_scalar(
-        "SELECT thumbnail FROM nft_item_metadata WHERE contract_address=$1 AND token_id=$2::text::numeric AND thumbnail IS NOT NULL"
+        "SELECT thumbnail FROM nft_item_metadata WHERE contract_address=$1 AND token_id=$2::text::numeric AND thumbnail IS NOT NULL AND NOT EXISTS(SELECT FROM report_overlays o WHERE o.kind='nft' AND o.address=$1 AND o.token_id=$2::text AND o.action='hide_image')"
     ).bind(address).bind(id.to_string()).fetch_optional(&cfg.db).await?;
     Ok((
         [

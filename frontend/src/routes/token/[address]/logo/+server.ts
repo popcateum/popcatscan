@@ -12,7 +12,7 @@ export const GET: RequestHandler = async ({ fetch, params }) => {
     headers: {
       'content-type': type,
       'x-content-type-options': 'nosniff',
-      'cache-control': 'public, max-age=60',
+      'cache-control': 'no-cache',
     },
   });
 };

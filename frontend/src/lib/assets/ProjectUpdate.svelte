@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ImagePicker from './ImagePicker.svelte';
   import { CircleCheck, Wallet } from '@lucide/svelte';
   import { onDestroy, untrack } from 'svelte';
   import type { Asset, TokenProfile } from './types';
@@ -30,7 +31,6 @@
     challenge = $state<Challenge>(),
     receipt = $state('');
   let busy = $state(false);
-  let fileInput = $state<HTMLInputElement>();
   let filename = $state('');
   let logo = $state.raw<ProjectLogo>();
   let converting = $state(false);
@@ -250,32 +250,26 @@
         Project description<textarea rows="3" maxlength="1000" bind:value={description}></textarea>
       </label>
       <div class="logo-field">
-        <label>
-          Project logo<input
-            type="file"
-            bind:this={fileInput}
+        <div class="logo-label">
+          <span>Project logo</span>
+          <ImagePicker
+            label="Choose project logo"
             disabled={busy}
             accept="image/png,image/jpeg,image/gif,image/webp,.png,.jpg,.jpeg,.gif,.webp"
-            onchange={(e) => void selectLogo(e.currentTarget.files?.[0])}
-            aria-describedby="logo-help"
+            onselect={selectLogo}
+            filename={logo ? '' : filename}
+            describedBy="logo-help"
           />
           <small id="logo-help">
             Choose a PNG, JPEG, GIF or WebP up to 10 MiB. Images are fitted to a square WebP.
             Animated images use the first frame.
           </small>
-        </label>
+        </div>
         {#if filename}
           <div class="logo-selection">
             {#if converting}<small role="status">Converting image…</small>
             {:else if logo}{@render preview(logo)}{/if}
-            <button
-              type="button"
-              disabled={busy}
-              onclick={() => {
-                  if (fileInput) fileInput.value = '';
-                void selectLogo();
-              }}
-            >
+            <button type="button" disabled={busy} onclick={() => void selectLogo()}>
               Remove selection
             </button>
           </div>
@@ -375,6 +369,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+  .logo-label {
+    display: grid;
+    gap: 0.4rem;
   }
   .logo-field {
     display: grid;
