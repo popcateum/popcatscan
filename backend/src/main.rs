@@ -3,6 +3,8 @@ use std::env;
 use anyhow::Context;
 use tokio::net::TcpListener;
 
+mod admin;
+mod admin_mcp;
 mod admin_reports;
 mod admin_settings;
 mod api;
@@ -53,6 +55,9 @@ async fn main() -> anyhow::Result<()> {
         chain_name: env::var("CHAIN_NAME").unwrap_or_else(|_| "Ethereum Mainnet".into()),
     };
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.first().is_some_and(|s| s == "admin") {
+        return admin::cli(&config, &args[1..]).await;
+    }
     if args.as_slice() == ["backfill-contract-abis"] {
         return blockchain_live::backfill_abis(&config).await;
     }

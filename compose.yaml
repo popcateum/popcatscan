@@ -26,6 +26,7 @@ services:
       CURRENCY_SYMBOL: ${CURRENCY_SYMBOL:-ETH}
       COMPILER_URL: http://compiler:8080
       BIND_ADDR: 0.0.0.0:8080
+      MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
       PROFILE_ORIGIN: ${PROFILE_ORIGIN:-http://127.0.0.1:${WEB_PORT:-3000}}
     networks: [default, compilation]
     depends_on:

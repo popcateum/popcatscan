@@ -22,7 +22,7 @@ mod proof;
 pub(crate) use proof::signed as verify_wallet_signature;
 mod review;
 use input::{Draft, Profile};
-pub(crate) use review::review;
+pub(crate) use review::{operation as review_operation, review};
 
 pub(crate) async fn backfill_logos(cfg: &Config) -> anyhow::Result<()> {
     logo::backfill(&cfg.db).await
@@ -136,6 +136,20 @@ async fn require_token(cfg: &Config, address: &str) -> Result<()> {
     Ok(())
 }
 
+async fn intake_policy(tx: &mut sqlx::PgConnection, has_logo: bool) -> Result<()> {
+    let (profiles, logos): (bool, bool) = sqlx::query_as(
+        "SELECT profiles_enabled,logos_enabled FROM admin_policy WHERE id=1 FOR SHARE",
+    )
+    .fetch_one(tx)
+    .await?;
+    if !profiles || (has_logo && !logos) {
+        return Err(ApiError::BadRequest(
+            "The operator has paused this type of project update.",
+        ));
+    }
+    Ok(())
+}
+
 async fn challenge(
     State(cfg): State<Config>,
     Path(raw): Path<String>,
@@ -147,6 +161,7 @@ async fn challenge(
     require_token(&cfg, &address).await?;
     let p = draft.validate().await?;
     let mut db = cfg.db.begin().await?;
+    intake_policy(&mut db, p.logo.is_some()).await?;
     // Serialize challenge admission so bursts cannot grow this short-lived table without bound.
     sqlx::query("SELECT pg_advisory_xact_lock(5980462001)")
         .execute(&mut *db)
@@ -213,6 +228,7 @@ async fn submit(
     .await
     .map_err(|_| ApiError::RpcUnavailable)??;
     let mut db = cfg.db.begin().await?;
+    intake_policy(&mut db, p.logo.is_some()).await?;
     let taken=sqlx::query("DELETE FROM token_profile_challenges WHERE nonce=$1::text::uuid AND expires_at>clock_timestamp()")
         .bind(nonce).execute(&mut *db).await?;
     if taken.rows_affected() != 1 {
@@ -284,7 +300,7 @@ async fn status(
     Path((raw, id)): Path<(String, String)>,
 ) -> Result<Json<Value>> {
     let address = normalize_hex(&raw, 40)?;
-    let status=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'status',status,
+    let status=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'status',status,'reason',decision_reason,
         'createdAt',floor(extract(epoch FROM created_at))::bigint,'reviewedAt',floor(extract(epoch FROM reviewed_at))::bigint)
         FROM token_profile_submissions WHERE id=$1::text::uuid AND address=$2 AND chain_id=$3
         AND genesis_hash=(SELECT value FROM explorer_meta WHERE key='genesis_hash')")
