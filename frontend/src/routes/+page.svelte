@@ -87,6 +87,7 @@
   .dashboard {
     position: relative;
     margin-top: -48px;
+    padding-bottom: clamp(24px, 3vw, 48px);
   }
   .feeds {
     margin-top: 16px;

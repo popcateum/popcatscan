@@ -12,14 +12,24 @@
     label?: string;
     onzoom?: (from: string, to: string) => void;
   } = $props();
-  const width = $derived(large ? 900 : 360);
-  const height = $derived(large ? 225 : 91);
-  const left = $derived(large ? 48 : 33);
-  const top = 6;
+  let bounds = $state<DOMRectReadOnly>();
+  const width = $derived(bounds?.width || (large ? 900 : 360));
+  const height = $derived(large ? 230 : 88);
+  const top = $derived(large ? 9 : 6);
   const base = $derived(height - 7);
   const max = $derived(Math.max(2, ...history.map((p) => Number(p.transactions))));
   const step = $derived(10 ** Math.floor(Math.log10(max / 2)));
   const ceil = $derived(Math.ceil(max / (step * 2)) * step * 2);
+  const fmt = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+  const ticks = $derived(
+    [0, 0.5, 1].map((portion) => ({
+      y: base - portion * (base - top),
+      label: fmt.format(ceil * portion),
+    })),
+  );
+  const left = $derived(
+    Math.max(large ? 48 : 33, ...ticks.map((tick) => tick.label.length * (large ? 8 : 7) + 8)),
+  );
   const pt = $derived(
     history.map((day, i) => ({
       x: left + (history.length === 1 ? 0.5 : i / (history.length - 1)) * (width - left - 4),
@@ -36,7 +46,6 @@
       })
       .join(' '),
   );
-  const fmt = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
   const date = (day: string) =>
     new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
       new Date(day + 'T00:00:00Z'),
@@ -115,6 +124,7 @@
     <div
       class="plot-area"
       bind:this={plot}
+      bind:contentRect={bounds}
       role="slider"
       tabindex="0"
       aria-label={label + ' by UTC day'}
@@ -140,7 +150,7 @@
       }}
       onkeydown={keys}
     >
-      <svg viewBox={'0 0 ' + width + ' ' + height} preserveAspectRatio="none" aria-hidden="true">
+      <svg {height} viewBox={'0 0 ' + width + ' ' + height} aria-hidden="true">
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
             <stop stop-color="#4b9bde" stop-opacity=".22" /><stop
@@ -150,24 +160,23 @@
             />
           </linearGradient>
         </defs>
-        {#each [0, 0.5, 1] as portion (portion)}
-          {@const y = base - portion * (base - top)}
+        {#each ticks as tick}
           <line
             x1={left}
             x2={width - 3}
-            y1={y}
-            y2={y}
+            y1={tick.y}
+            y2={tick.y}
             stroke="var(--line)"
             stroke-dasharray="3 4"
           />
           <text
             x={left - 8}
-            y={y + 3}
+            y={tick.y + 3}
             text-anchor="end"
             fill="var(--muted)"
             font-size={large ? 12 : 10}
           >
-            {fmt.format(ceil * portion)}
+            {tick.label}
           </text>
         {/each}
         {#if pt.length > 1}<path
@@ -220,7 +229,7 @@
         ondismiss={inspection.clear}
       />
     {/if}
-    <div class="dates">
+    <div class="dates" style:padding-left={left + 'px'}>
       <span>{date(history[0].date)}</span>{#if history.length > 2}<span>
           {date(history[Math.floor(history.length / 2)].date)}
         </span>{/if}{#if history.length > 1}<span>
@@ -244,17 +253,12 @@
   }
   .graphic svg {
     width: 100%;
-    height: 88px;
     display: block;
-  }
-  .graphic.large svg {
-    height: 230px;
   }
   .dates {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-left: 9%;
     color: var(--muted);
     font-size: 0.65rem;
     line-height: 1.2;
@@ -262,6 +266,5 @@
   }
   .large .dates {
     font-size: 0.8rem;
-    padding-left: 5%;
   }
 </style>

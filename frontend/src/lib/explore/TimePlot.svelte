@@ -24,15 +24,22 @@
     Number(n.toPrecision(5)).toLocaleString('en-US', { maximumFractionDigits: 9 });
   const inspect = new ChartInspection<number>();
   let plot = $state<HTMLDivElement>();
-  const W = 600,
-    H = 180,
-    left = 58,
-    right = 10,
-    floor = 150;
+  let bounds = $state<DOMRectReadOnly>();
+  const width = $derived(bounds?.width || 600);
+  const height = 190;
+  const floor = height - 32;
+  const right = 10;
+  const ticks = $derived(
+    [0, 1, 2, 3].map((tick) => {
+      const value = (top * tick) / 3;
+      return { value, label: fmt(value) };
+    }),
+  );
+  const left = $derived(Math.max(58, ...ticks.map((tick) => tick.label.length * 6 + 8)));
   const x = (t: number) =>
     rows.length === 1
-      ? (W + left - right) / 2
-      : left + ((t - rows[0].time) / (rows.at(-1)!.time - rows[0].time)) * (W - left - right);
+      ? (width + left - right) / 2
+      : left + ((t - rows[0].time) / (rows.at(-1)!.time - rows[0].time)) * (width - left - right);
   const y = (v: number) => floor - (v / top) * (floor - 10);
   const path = (s: number) =>
     rows
@@ -50,14 +57,14 @@
     inspect.show(
       i,
       plot,
-      rect.left + (x(rows[i].time) / W) * rect.width,
+      rect.left + (x(rows[i].time) / width) * rect.width,
       rect.top + rect.height / 2,
     );
   }
   function move(e: PointerEvent) {
     if (!plot || !rows.length) return;
     const r = plot.getBoundingClientRect(),
-      p = ((e.clientX - r.left) / r.width) * W;
+      p = ((e.clientX - r.left) / r.width) * width;
     let best = 0;
     for (let i = 1; i < rows.length; i++)
       if (Math.abs(x(rows[i].time) - p) < Math.abs(x(rows[best].time) - p)) best = i;
@@ -91,6 +98,7 @@
     aria-valuenow={Math.min(rows.length - 1, inspect.active?.value ?? 0)}
     aria-valuetext={active ? utc(active.time) : undefined}
     bind:this={plot}
+    bind:contentRect={bounds}
     onpointermove={move}
     onpointerdown={move}
     onpointerleave={inspect.clear}
@@ -98,14 +106,14 @@
     onblur={inspect.clear}
     onkeydown={key}
   >
-    <svg viewBox={'0 0 ' + W + ' ' + H} preserveAspectRatio="none" aria-hidden="true">
-      {#each [0, 1, 2, 3] as tick}{@const v = (top * tick) / 3}<line
+    <svg {height} viewBox={'0 0 ' + width + ' ' + height} aria-hidden="true">
+      {#each ticks as tick}<line
           x1={left}
-          x2={W - right}
-          y1={y(v)}
-          y2={y(v)}
+          x2={width - right}
+          y1={y(tick.value)}
+          y2={y(tick.value)}
           class="grid"
-        /><text x={left - 6} y={y(v) + 3} text-anchor="end">{fmt(v)}</text>{/each}
+        /><text x={left - 6} y={y(tick.value) + 3} text-anchor="end">{tick.label}</text>{/each}
       {#each enabled as i}
         <path d={path(i)} fill="none" stroke={series[i].color} stroke-width="2.3" />
         {#each rows as r, k}{#if rows.length < 4 || k === 0 || k === rows.length - 1 || r.time - rows[k - 1].time > step * 1.5}<circle
@@ -123,9 +131,9 @@
           stroke="var(--muted)"
           stroke-dasharray="2 3"
         />{/if}
-      <text x={left} y="169">{utc(rows[0].time).slice(5, 16)}</text>{#if rows.length > 1}<text
-          x={W - right}
-          y="169"
+      <text x={left} y={height - 12}>{utc(rows[0].time).slice(5, 16)}</text>{#if rows.length > 1}<text
+          x={width - right}
+          y={height - 12}
           text-anchor="end"
         >
           {utc(rows.at(-1)!.time).slice(5, 16)}
@@ -156,12 +164,10 @@
 
 <style>
   .plot {
-    height: 190px;
     touch-action: pan-y;
   }
   .plot svg {
     width: 100%;
-    height: 100%;
     display: block;
   }
   .grid {
