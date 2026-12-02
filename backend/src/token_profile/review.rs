@@ -114,12 +114,11 @@ pub(crate) async fn operation(
             .await
             .context("Authorization check timed out")?
             .map_err(cli_error)?;
-            let canonical: Option<String> =
-                sqlx::query_scalar("SELECT hash FROM blocks WHERE hash=$1 FOR SHARE")
-                    .bind(&a.hash)
-                    .fetch_optional(&mut *tx)
-                    .await?;
-            ensure!(canonical.is_some(), "Verification block changed; retry");
+            let canonical: bool = sqlx::query_scalar("SELECT public.lock_canonical_block($1)")
+                .bind(&a.hash)
+                .fetch_one(&mut *tx)
+                .await?;
+            ensure!(canonical, "Verification block changed; retry");
             approval = Some((role, h));
         }
         let state = if approval.is_some() {

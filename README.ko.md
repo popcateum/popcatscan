@@ -62,7 +62,9 @@ docker compose -p popcatscan-live --profile live down
 ```
 
 - **수집 시작점** — 새 데이터베이스에서 `START_BLOCK`을 비우면 첫 수집 높이는 노드의 최신 높이에서 `CONFIRMATIONS`를 뺀 값이다. 과거 데이터가 필요하면 첫 실행 전에 시작 높이를 10진수로 지정한다. 제네시스부터 수집하려면 `0`을 설정하고 해당 구간의 블록과 영수증을 제공하는 RPC를 사용한다. 이미 운영 중인 실체인에서 `START_BLOCK`을 기존 시작점보다 낮추고 인덱서를 재시작하면 최근 블록 수집을 유지하면서 과거 블록을 앞에서부터 채운다. 커밋한 블록 다음 높이부터 재개하며, 두 구간의 부모 해시가 연결돼야 완료된다.
-- **재시작과 체인 재구성** — API와 인덱서는 시작할 때 SQLx 마이그레이션을 적용한다. 인덱서는 체인 ID와 제네시스 해시를 확인한 뒤 저장된 높이에서 수집을 이어 간다. 블록과 영수증은 함께 커밋하며, 분기 발생 시 공통 조상 이후의 블록과 거래를 제거하고 다시 수집한다.
+- **운영 DB 계정** — `explorer` 슈퍼유저는 DB 관리와 역할 설정에 사용한다. API, 인덱서, 마이그레이션 계정은 각자 다른 비밀번호를 사용하며 모두 일반 역할이다. Compose는 세 비밀번호를 자동 생성해 프로젝트별 볼륨에 보관하고 각 서비스에는 해당 파일만 읽기 전용으로 연결한다.
+- **기존 DB 전환** — 기존 환경 파일과 Compose 프로젝트명을 유지한다. 먼저 `docker compose build migrate api indexer`로 이미지를 준비하고 `docker compose stop api indexer` 후 `docker compose up -d api indexer`를 실행한다. 최초 전환 시 기존 탐색기 테이블 소유권이 마이그레이션 계정으로 이전되고 저장된 블록부터 인덱싱을 이어간다.
+- **재시작과 체인 재구성** — Compose는 역할 설정 작업인 `db-roles`와 스키마 변경 작업인 `migrate`가 성공한 후 API와 인덱서를 시작한다. 인덱서는 체인 ID와 제네시스 해시를 확인한 뒤 저장된 높이에서 수집을 이어 간다. 블록과 영수증은 함께 커밋하며, 분기 발생 시 공통 조상 이후의 블록과 거래를 제거하고 다시 수집한다.
 - **집계 범위** — 데이터베이스 하나에 체인 하나를 저장한다. 총 블록 수, 총 트랜잭션 수, 주소별 송수신 내역, 14일 차트는 해당 네트워크에서 이 인스턴스가 수집한 구간을 기준으로 한다. `Latest block`은 저장된 최신 높이이며 가스 가격은 저장된 최근 거래에서 가져온다.
 - **지원 데이터** — 블록과 트랜잭션, 실행 상태, 가스, 입력 데이터, 영수증의 자산 이동을 제공한다. 대기 거래·내부 호출·계정 잔액은 연결된 노드에서 조회한다. 네이티브 금액은 18자리 소수로 표시하고 API에서는 wei 정수 문자열로 반환한다.
 - **시장 지표** — 체인 ID가 1일 때 SvelteKit 서버가 CoinGecko에서 ETH 시세와 시가총액을 조회한다. 외부 시세 조회가 실패하면 이전 시세가 있을 때는 그 값을, 처음 조회할 때는 `—`를 표시한다. 블록과 거래 조회는 PostgreSQL 데이터로 계속 동작한다.
@@ -183,7 +185,7 @@ docker compose --env-file .env.popcateum.local --profile live exec -T api popcat
 
 ```sh
 docker compose --env-file .env.live.local build web
-docker compose --env-file .env.live.local up -d --no-deps api web cloudflared
+docker compose --env-file .env.live.local up -d web cloudflared
 ```
 
 ## 검증

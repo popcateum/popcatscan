@@ -234,12 +234,11 @@ async fn submit(
     if taken.rows_affected() != 1 {
         return Err(invalid());
     }
-    let canonical: Option<String> =
-        sqlx::query_scalar("SELECT hash FROM blocks WHERE hash=$1 FOR SHARE")
-            .bind(&a.hash)
-            .fetch_optional(&mut *db)
-            .await?;
-    if canonical.is_none() {
+    let canonical: bool = sqlx::query_scalar("SELECT public.lock_canonical_block($1)")
+        .bind(&a.hash)
+        .fetch_one(&mut *db)
+        .await?;
+    if !canonical {
         return Err(ApiError::BadRequest(
             "The verification block changed. Try again.",
         ));

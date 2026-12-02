@@ -2,19 +2,22 @@ pub mod operations_runtime;
 
 use alloy_sol_types::{SolType, sol_data};
 use anyhow::Context;
-use sqlx::{PgPool, postgres::PgPoolOptions};
+use sqlx::{
+    PgPool,
+    postgres::{PgConnectOptions, PgPoolOptions},
+};
 
 pub async fn connect(database_url: &str) -> anyhow::Result<PgPool> {
-    let pool = PgPoolOptions::new()
+    let mut options: PgConnectOptions = database_url.parse().context("invalid DATABASE_URL")?;
+    if let Some(path) = std::env::var_os("DATABASE_PASSWORD_FILE") {
+        let password = std::fs::read_to_string(path).context("read database password file")?;
+        options = options.password(password.trim_end());
+    }
+    PgPoolOptions::new()
         .max_connections(10)
-        .connect(database_url)
+        .connect_with(options)
         .await
-        .context("connect to PostgreSQL")?;
-    sqlx::migrate!("./migrations")
-        .run(&pool)
-        .await
-        .context("apply database migrations")?;
-    Ok(pool)
+        .context("connect to PostgreSQL")
 }
 
 /// Decodes the optional name or symbol returned by a token contract.

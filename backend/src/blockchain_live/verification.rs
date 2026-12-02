@@ -327,12 +327,11 @@ async fn process(cfg: &Config, url: &str, job: Job) -> anyhow::Result<()> {
             let digest = keccak256(&code).to_string();
             // The live reader joins this same (number,hash). Hold the anchor stable until the result is committed.
             let canonical =
-                sqlx::query("SELECT 1 FROM blocks WHERE number=$1 AND hash=$2 FOR SHARE")
+                sqlx::query_scalar::<_, bool>("SELECT public.lock_canonical_block($2,$1)")
                     .bind(anchor.number)
                     .bind(&anchor.hash)
-                    .fetch_optional(&mut *db)
-                    .await?
-                    .is_some();
+                    .fetch_one(&mut *db)
+                    .await?;
             if canonical {
                 sqlx::query("INSERT INTO live_verified_contracts(address,name,compiler,block_number,block_hash,code_hash,
                     source_path,sources,compiler_input,immutable_values,abi) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
@@ -405,16 +404,28 @@ pub(crate) async fn backfill_abis(cfg: &Config) -> anyhow::Result<()> {
                  WHERE v.address=$2 AND v.abi IS NULL AND v.code_hash=$3
                    AND v.compiler_input=$4 AND v.source_path || ':' || v.name=$5
                    AND split_part(v.compiler,'+',1)=$6
-                   AND EXISTS(SELECT FROM blocks WHERE number=v.block_number AND hash=v.block_hash FOR SHARE)
-                   AND EXISTS(SELECT FROM blocks WHERE number=$7 AND hash=$8 FOR SHARE)"
+                   AND public.lock_canonical_block(v.block_hash,v.block_number)
+                   AND public.lock_canonical_block($8,$7)",
             )
-            .bind(Value::Array(matched.abi)).bind(&record.address).bind(keccak256(code).to_string())
-            .bind(&record.input).bind(&record.contract).bind(&record.compiler)
-            .bind(anchor.number).bind(anchor.hash).execute(&mut *db).await?.rows_affected();
-            ensure!(changed == 1, "Record, runtime or canonical block changed; recheck the address");
+            .bind(Value::Array(matched.abi))
+            .bind(&record.address)
+            .bind(keccak256(code).to_string())
+            .bind(&record.input)
+            .bind(&record.contract)
+            .bind(&record.compiler)
+            .bind(anchor.number)
+            .bind(anchor.hash)
+            .execute(&mut *db)
+            .await?
+            .rows_affected();
+            ensure!(
+                changed == 1,
+                "Record, runtime or canonical block changed; recheck the address"
+            );
             db.commit().await?;
             anyhow::Ok(())
-        }.await;
+        }
+        .await;
         match result {
             Ok(()) => println!("Restored ABI for {} ({})", record.address, record.contract),
             Err(err) => {

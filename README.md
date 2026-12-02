@@ -41,7 +41,7 @@ Edit these entries in `.env.live.local` before the first launch. The chain value
 | `WEB_PORT` and `API_PORT` | Set to `3001` and `8081` respectively. |
 | `RPC_URL` | Set the HTTP(S) JSON-RPC URL reachable **from the containers**. |
 | `CHAIN_ID`, `CHAIN_NAME`, `CURRENCY_SYMBOL` | Match the target network. For Popcateum mainnet use `1213`, `"Popcateum Mainnet"`, and `POP`. |
-| `POSTGRES_PASSWORD` | Set a unique password before initializing the volume. A hex string from `openssl rand -hex 32` works in the database URL. |
+| `POSTGRES_PASSWORD` | Set a unique password before initializing the volume. Generate it with `openssl rand -hex 32`. The database and role setup job use this administrator password. |
 | `START_BLOCK` | Leave empty to start at the node's head minus `CONFIRMATIONS`. Set to `0` for genesis, or enter a decimal height. The node must serve blocks and receipts for the requested range. |
 
 ```sh
@@ -59,11 +59,15 @@ To extend an existing index, lower its start height in **Admin → Chain & polic
 
 To use a local gpop freezer for historical blocks, enable the archive settings in the environment file and point `HISTORY_ARCHIVE_DIR` at the existing ancient directory. The indexer mounts it read-only and uses RPC for missing blocks and transaction receipts. [Archive Compose configuration](compose.archive.yaml)
 
-For an **existing deployment**, reuse its environment file and Compose project name on every build. For the example instance, the following command rebuilds the web, API, and indexer services while PostgreSQL keeps running. The API and indexer apply pending migrations on startup.
+For an **existing deployment**, reuse its environment file and Compose project name on every build. Compose runs `db-roles` and then `migrate` before starting the API and indexer. During the first upgrade from a shared database login, stop the old writers before transferring table ownership. Keep the existing data volume.
 
 ```sh
-docker compose --env-file .env.live.local up -d --build --no-deps web api indexer
+docker compose --env-file .env.live.local build migrate api indexer web
+docker compose --env-file .env.live.local stop api indexer
+docker compose --env-file .env.live.local up -d web indexer
 ```
+
+The API and indexer each use a non-superuser login and a separate read-only credential mount. The setup job generates and persists their passwords and the migration password in three project-scoped volumes. Only the migration login owns the explorer schema objects. The `explorer` superuser is reserved for database administration and role provisioning. For deployments outside Compose, provision your roles first and run `popcatscan migrate --service-roles` with the schema owner's connection before starting the services. Set `DATABASE_PASSWORD_FILE` to supply a password separately from `DATABASE_URL`.
 
 To stop the live instance, use `docker compose --env-file .env.live.local down`. Adding `-v` deletes its indexed database volume.
 
@@ -103,7 +107,7 @@ Append `compose.cloudflare.yaml` to the existing `COMPOSE_FILE`. For a Linux or 
 
 ```sh
 docker compose --env-file .env.live.local build web
-docker compose --env-file .env.live.local up -d --no-deps api web cloudflared
+docker compose --env-file .env.live.local up -d web cloudflared
 ```
 
 ## Development

@@ -15,10 +15,36 @@ services:
       retries: 20
     restart: unless-stopped
 
+  db-roles:
+    image: postgres:16-alpine
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      PGHOST: db
+      PGUSER: explorer
+      PGDATABASE: popcatscan
+      PGPASSWORD: ${POSTGRES_PASSWORD:-explorer_local}
+    volumes:
+      - ./infra/db-roles.sh:/setup/db-roles.sh:ro
+      - ./infra/db-roles.sql:/setup/db-roles.sql:ro
+      - api-login:/credentials/api
+      - indexer-login:/credentials/indexer
+      - migrator-login:/credentials/migrator
+    entrypoint: ["/bin/sh", "/setup/db-roles.sh"]
+
+  migrate:
+    build: ./backend
+    command: ["popcatscan", "migrate", "--service-roles"]
+    depends_on: {db-roles: {condition: service_completed_successfully}}
+    environment:
+      DATABASE_URL: postgres://popcatscan_migrator@db/popcatscan
+      DATABASE_PASSWORD_FILE: /run/db-login/password
+    volumes: [migrator-login:/run/db-login:ro]
+
   api:
     build: ./backend
     environment:
-      DATABASE_URL: postgres://explorer:${POSTGRES_PASSWORD:-explorer_local}@db/popcatscan
+      DATABASE_URL: postgres://popcatscan_api@db/popcatscan
+      DATABASE_PASSWORD_FILE: /run/db-login/password
       CHAIN_ID: ${CHAIN_ID:-1}
       CHAIN_NAME: ${CHAIN_NAME:-Ethereum Mainnet}
       RPC_URL: ${RPC_URL:-}
@@ -28,9 +54,10 @@ services:
       BIND_ADDR: 0.0.0.0:8080
       MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
       PROFILE_ORIGIN: ${PROFILE_ORIGIN:-http://127.0.0.1:${WEB_PORT:-3000}}
+    volumes: [api-login:/run/db-login:ro]
     networks: [default, compilation]
     depends_on:
-      db: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     restart: unless-stopped
@@ -57,14 +84,15 @@ services:
     depends_on: {api: {condition: service_started}}
     environment:
       PGHOST: db
-      PGUSER: explorer
+      PGUSER: popcatscan_migrator
       PGDATABASE: popcatscan
-      PGPASSWORD: ${POSTGRES_PASSWORD:-explorer_local}
     volumes:
+      - migrator-login:/run/db-login:ro
       - ./infra/demo.sql:/demo.sql:ro
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
+        export PGPASSWORD="$$(cat /run/db-login/password)"
         for i in $$(seq 1 120); do
           if [ "$$(psql -Atc "SELECT to_regclass('public.blockchain_demo_rows') IS NOT NULL")" = t ]; then
             exec psql -v ON_ERROR_STOP=1 -f /demo.sql
@@ -92,7 +120,8 @@ services:
     profiles: ["live"]
     entrypoint: ["indexer"]
     environment:
-      DATABASE_URL: postgres://explorer:${POSTGRES_PASSWORD:-explorer_local}@db/popcatscan
+      DATABASE_URL: postgres://popcatscan_indexer@db/popcatscan
+      DATABASE_PASSWORD_FILE: /run/db-login/password
       RPC_URL: ${RPC_URL:-}
       POPCATSCAN_RPC_ENDPOINTS: ${POPCATSCAN_RPC_ENDPOINTS:-}
       CHAIN_ID: ${CHAIN_ID:-1}
@@ -100,10 +129,14 @@ services:
       START_BLOCK: ${START_BLOCK:-}
       CONFIRMATIONS: ${CONFIRMATIONS:-6}
       POLL_INTERVAL_SECS: ${POLL_INTERVAL_SECS:-5}
-    depends_on: {db: {condition: service_healthy}}
+    volumes: [indexer-login:/run/db-login:ro]
+    depends_on: {migrate: {condition: service_completed_successfully}}
     restart: unless-stopped
 volumes:
   data:
+  api-login:
+  indexer-login:
+  migrator-login:
 networks:
   compilation:
     internal: true

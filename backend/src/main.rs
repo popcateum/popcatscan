@@ -34,8 +34,19 @@ async fn main() -> anyhow::Result<()> {
         .init();
     let database_url = env::var("DATABASE_URL")
         .context("set DATABASE_URL to your PostgreSQL connection string")?;
+    let args: Vec<_> = env::args().skip(1).collect();
+    let db = popcatscan::connect(&database_url).await?;
+    if args.as_slice() == ["migrate"] || args.as_slice() == ["migrate", "--service-roles"] {
+        sqlx::migrate!("./migrations").run(&db).await?;
+        if args.len() == 2 {
+            sqlx::raw_sql(include_str!("service_grants.sql"))
+                .execute(&db)
+                .await?;
+        }
+        return Ok(());
+    }
     let config = api::Config {
-        db: popcatscan::connect(&database_url).await?,
+        db,
         inspector: env::var("RPC_URL")
             .ok()
             .filter(|url| !url.trim().is_empty())
@@ -54,7 +65,6 @@ async fn main() -> anyhow::Result<()> {
             .context("invalid CHAIN_ID")?,
         chain_name: env::var("CHAIN_NAME").unwrap_or_else(|_| "Ethereum Mainnet".into()),
     };
-    let args: Vec<_> = env::args().skip(1).collect();
     if args.first().is_some_and(|s| s == "admin") {
         return admin::cli(&config, &args[1..]).await;
     }
