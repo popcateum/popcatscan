@@ -5,3 +5,5 @@ node_modules/
 .svelte-kit/
 frontend/build/
 backend/target/
+backend/compiler/compilers/
+__pycache__/

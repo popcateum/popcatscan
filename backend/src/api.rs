@@ -369,7 +369,13 @@ async fn blocks(
 
 const TX_COLUMNS: &str = r#"t.hash, t.block_number, t.transaction_index, t.from_address AS "from",
     t.to_address AS "to", t.value::text, t.gas_price::text, t.gas, t.status, t.gas_used,
-    b.timestamp, t.input"#;
+    b.timestamp, t.input, creation.address AS contract_address,
+    created_token.name AS contract_token_name, created_token.symbol AS contract_token_symbol"#;
+
+const TX_JOINS: &str = "JOIN blocks b ON b.number=t.block_number
+    LEFT JOIN more_contract_creations creation ON creation.tx_hash=t.hash
+        AND creation.block_number=t.block_number AND t.to_address IS NULL AND t.status IS TRUE
+    LEFT JOIN tokens created_token ON created_token.address=creation.address";
 
 #[derive(Copy, Clone, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -457,19 +463,19 @@ async fn tx_rows(
         .push_bind(slice.limit)
         .push(" OFFSET ")
         .push_bind(slice.offset)
-        .push(
-            ") page JOIN transactions t USING (block_number,transaction_index)
-               JOIN blocks b ON b.number=t.block_number
-               ORDER BY t.block_number DESC,t.transaction_index DESC",
-        );
+        .push(") page JOIN transactions t USING (block_number,transaction_index) ")
+        .push(TX_JOINS)
+        .push(" ORDER BY t.block_number DESC,t.transaction_index DESC");
     Ok(query.build_query_as().fetch_all(db).await?)
 }
 
 async fn find_tx(db: &mut PgConnection, hash: &str) -> Result<Option<Tx>> {
-    Ok(sqlx::query_as(&format!("SELECT {TX_COLUMNS} FROM transactions t JOIN blocks b ON b.number=t.block_number WHERE t.hash=$1"))
-        .bind(hash)
-        .fetch_optional(db)
-        .await?)
+    Ok(sqlx::query_as(&format!(
+        "SELECT {TX_COLUMNS} FROM transactions t {TX_JOINS} WHERE t.hash=$1"
+    ))
+    .bind(hash)
+    .fetch_optional(db)
+    .await?)
 }
 
 async fn transactions(
@@ -759,6 +765,107 @@ mod pagination_tests {
                     }
                     assert_eq!(actual, expected);
                 }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod contract_creation_tests {
+    use super::{AddressDirection, TxFilter, Window, find_tx, tx_rows};
+    use sqlx::Connection;
+
+    #[tokio::test]
+    #[ignore = "requires TEST_DATABASE_URL; uses only connection-local temporary tables"]
+    async fn receipt_address_reaches_transaction_address_and_block_queries() {
+        let mut db = sqlx::PgConnection::connect(&std::env::var("TEST_DATABASE_URL").unwrap())
+            .await
+            .unwrap();
+        sqlx::raw_sql(
+            "CREATE TEMP TABLE blocks(number bigint, timestamp bigint);
+             CREATE TEMP TABLE transactions(hash text, block_number bigint, transaction_index bigint,
+                from_address text, to_address text, value numeric, gas_price numeric, gas bigint,
+                status boolean, gas_used bigint, input text);
+             CREATE TEMP TABLE more_contract_creations(tx_hash text PRIMARY KEY, block_number bigint, address text);
+             CREATE TEMP TABLE tokens(address text PRIMARY KEY, standard text, name text, symbol text);
+             INSERT INTO blocks VALUES(42,1700000000);
+             INSERT INTO transactions VALUES
+                ('created',42,0,'sender',NULL,0,1,100000,true,50000,'0x6000'),
+                ('failed',42,1,'sender',NULL,0,1,100000,false,50000,'0x6000'),
+                ('transfer',42,2,'sender','recipient',1,1,21000,true,21000,'0x'),
+                ('unindexed',42,3,'sender',NULL,0,1,100000,true,50000,'0x6000'),
+                ('nft721',42,4,'sender',NULL,0,1,100000,true,50000,'0x6000'),
+                ('nft1155',42,5,'sender',NULL,0,1,100000,true,50000,'0x6000'),
+                ('unnamed',42,6,'sender',NULL,0,1,100000,true,50000,'0x6000'),
+                ('symbol-only',42,7,'sender',NULL,0,1,100000,true,50000,'0x6000'),
+                ('name-only',42,8,'sender',NULL,0,1,100000,true,50000,'0x6000');
+             INSERT INTO more_contract_creations VALUES
+                ('created',42,'contract'),('failed',42,'invalid'),('transfer',42,'invalid'),
+                ('nft721',42,'collection721'),('nft1155',42,'collection1155'),
+                ('unnamed',42,'unknown'),('symbol-only',42,'symbol'),('name-only',42,'name');
+             INSERT INTO tokens VALUES
+                ('contract','ERC-20','Pop Token','POP'),('invalid','ERC-20','Wrong Token','WRONG'),
+                ('collection721','ERC-721','Pop Cats','CATS'),('collection1155','ERC-1155','Pop Editions','EDIT'),
+                ('symbol','ERC-20',NULL,'SYMBOL'),('name','ERC-721','Named Collection',NULL);",
+        )
+        .execute(&mut db)
+        .await
+        .unwrap();
+        let tx = find_tx(&mut db, "created")
+            .await
+            .unwrap_or_else(|_| panic!("transaction query failed"))
+            .unwrap();
+        let json = serde_json::to_value(tx).unwrap();
+        assert!(json["to"].is_null());
+        assert_eq!(json["contractAddress"], "contract");
+        assert_eq!(json["contractTokenName"], "Pop Token");
+        assert_eq!(json["contractTokenSymbol"], "POP");
+        for hash in ["failed", "transfer", "unindexed"] {
+            let tx = find_tx(&mut db, hash)
+                .await
+                .unwrap_or_else(|_| panic!("transaction query failed"))
+                .unwrap();
+            assert!(tx.contract_address.is_none());
+            assert!(tx.contract_token_name.is_none());
+            assert!(tx.contract_token_symbol.is_none());
+        }
+        let window = Window {
+            page: 1,
+            size: 25,
+            offset: 0,
+        };
+        for filter in [
+            TxFilter::All,
+            TxFilter::Block(42),
+            TxFilter::Address("sender", AddressDirection::All),
+        ] {
+            let rows = tx_rows(&mut db, &filter, &window, 9)
+                .await
+                .unwrap_or_else(|_| panic!("transaction list query failed"));
+            assert_eq!(rows.len(), 9);
+            assert_eq!(
+                rows.iter()
+                    .filter(|tx| tx.contract_address.is_some())
+                    .count(),
+                6
+            );
+            for (hash, address, name, symbol) in [
+                ("created", "contract", Some("Pop Token"), Some("POP")),
+                ("nft721", "collection721", Some("Pop Cats"), Some("CATS")),
+                (
+                    "nft1155",
+                    "collection1155",
+                    Some("Pop Editions"),
+                    Some("EDIT"),
+                ),
+                ("unnamed", "unknown", None, None),
+                ("symbol-only", "symbol", None, Some("SYMBOL")),
+                ("name-only", "name", Some("Named Collection"), None),
+            ] {
+                let tx = rows.iter().find(|tx| tx.hash == hash).unwrap();
+                assert_eq!(tx.contract_address.as_deref(), Some(address));
+                assert_eq!(tx.contract_token_name.as_deref(), name);
+                assert_eq!(tx.contract_token_symbol.as_deref(), symbol);
             }
         }
     }

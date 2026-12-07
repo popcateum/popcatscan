@@ -83,6 +83,10 @@ To stop the live instance, use `docker compose --env-file .env.live.local down`.
 
 The live profile starts an isolated compiler service for web verification. Operators can also use the [Python verification CLI](backend/src/blockchain_live/verify.py) with the original Solidity Standard JSON input, compiler version, and deployed address. Its `--check-only` option compares the compiled runtime with the on-chain bytecode before registration.
 
+The web verifier offers 97 official Solidity builds from 0.4.11 through 0.8.39, matching Etherscan's stable release list in descending order, including commit identifiers and alternate release builds. Nightly and prerelease builds are excluded. `backend/compiler/catalog.json` pins official solc-bin files and SHA-256 checksums; the compiler image installs them at build time and needs no runtime downloads. Rebuild the `compiler` service after updating the catalog. To exercise every advertised build locally, run `npm ci && python3 download.py && python3 -B test_compilers.py` from `backend/compiler`.
+
+Successful direct deployments show the receipt-indexed contract address in address, block and transaction lists, the home feed, and the transaction detail's **To** field (`[ CA Created ]`, linked and copyable). Indexed ERC-20, ERC-721 and ERC-1155 metadata adds the token or collection name and symbol; either field works on its own, with the address as the fallback when both are missing. Failed creations and receipts awaiting indexing do not display a guessed contract address.
+
 For an existing index that predates ABI storage, run `docker compose --env-file .env.live.local exec -T api popcatscan backfill-contract-abis` to populate ABIs from previously verified source.
 
 ## Admin console and integrations

@@ -5,6 +5,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 WORKDIR /worker
 COPY compiler/package*.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY compiler/catalog.json compiler/download.py ./
+RUN python3 -B download.py
 COPY compiler/compile.cjs compiler/worker.py compiler/compile_vyper.py src/blockchain_live/verify.py ./
 USER node
 EXPOSE 8080

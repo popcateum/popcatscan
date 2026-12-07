@@ -8,13 +8,16 @@ from threading import BoundedSemaphore
 
 from verify import compile_target, require, runtime_match
 
-VERSIONS = [key.removeprefix("solc-") for key in json.loads(Path("package.json").read_text())["dependencies"]]
+CATALOG = json.loads(Path(__file__).with_name("catalog.json").read_text())
+VERSIONS = [build["version"] for build in CATALOG["builds"]]
 
 
 SLOT = BoundedSemaphore(1)
 
 
 def compiler(version, data):
+    # Keep queued jobs and the original short-version API compatible.
+    version = CATALOG["releases"].get(version, version)
     require(version in VERSIONS, "Compiler release is unavailable")
     result = subprocess.run(
         ["node", "--max-old-space-size=480", "compile.cjs", version],
@@ -23,7 +26,7 @@ def compiler(version, data):
     require(result.returncode == 0, result.stderr.decode(errors="replace")[:1500] if result.returncode == 2
             else "Compiler could not complete within its resource limits")
     output = json.loads(result.stdout)
-    require(output["version"].startswith(version + "+commit."), "Compiler release mismatch")
+    require(output["version"].split(".Emscripten")[0] == version, "Compiler release mismatch")
     return output["version"], output["contracts"]
 
 

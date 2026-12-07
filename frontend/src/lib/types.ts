@@ -15,6 +15,9 @@ export interface Tx {
   transactionIndex: number;
   from: string;
   to: string | null;
+  contractAddress: string | null;
+  contractTokenName: string | null;
+  contractTokenSymbol: string | null;
   value: string;
   gasPrice: string | null;
   gas: number;

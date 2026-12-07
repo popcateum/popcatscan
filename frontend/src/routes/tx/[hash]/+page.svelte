@@ -10,12 +10,13 @@
   import FieldLabel from '#lib/detail/FieldLabel.svelte';
   import RecordMore from '#lib/detail/RecordMore.svelte';
   import RecordNav from '#lib/detail/RecordNav.svelte';
-  import { age, datetime, method, num, short, units } from '#lib/detail/format.ts';
+  import { age, createdTokenLabel, datetime, method, num, short, units } from '#lib/detail/format.ts';
   import { currencySymbol } from '#lib/network.ts';
   const symbol = $derived(currencySymbol());
   import '#lib/detail/record.css';
   let { data }: { data: PageData } = $props();
   const tx = $derived(data.tx);
+  const tokenLabel = $derived(createdTokenLabel(tx));
   const fee = $derived(
     tx.gasUsed !== null && tx.gasPrice !== null
       ? (BigInt(tx.gasUsed) * BigInt(tx.gasPrice)).toString()
@@ -67,6 +68,10 @@
           {#if tx.to}
             to <a class="explorer-code" href={'/address/' + tx.to} title={tx.to}>
               {short(tx.to)}
+            </a>
+          {:else if tx.contractAddress}
+            at <a class="explorer-code" href={'/address/' + tx.contractAddress} title={tx.contractAddress}>
+              {tokenLabel ?? short(tx.contractAddress)}
             </a>{/if}
         </p>
       </div>
@@ -132,11 +137,16 @@
         </div>
         <div>
           <dt>
-            <FieldLabel name="To" help="The recipient address specified in this transaction." />
+            <FieldLabel name="To" help="The recipient address, or the contract created by this transaction." />
           </dt>
           <dd>
             {#if tx.to}<a class="explorer-code" href={'/address/' + tx.to}>{tx.to}</a>
-              <CopyButton value={tx.to} label="recipient address" />{:else}Contract creation{/if}
+              <CopyButton value={tx.to} label="recipient address" />
+            {:else if tx.contractAddress}
+              [ <a class="explorer-code" href={'/address/' + tx.contractAddress}>{tx.contractAddress}</a> Created ]
+              <CopyButton value={tx.contractAddress} label="created contract address" />
+              {#if tokenLabel}<span>· {tokenLabel}</span>{/if}
+            {:else}Contract creation{/if}
           </dd>
         </div>
         <div class="explorer-row-rule">

@@ -35,6 +35,12 @@ export function method(tx: Tx) {
   return tx.input.slice(0, 10);
 }
 
+export function createdTokenLabel(tx: Tx) {
+  const name = tx.contractTokenName?.trim();
+  const symbol = tx.contractTokenSymbol?.trim();
+  return name && symbol && name !== symbol ? `${name} (${symbol})` : name || symbol || null;
+}
+
 export function pageOf(url: URL) {
   const query = url.searchParams.get('page') ?? '';
   const page = Number(query);

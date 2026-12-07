@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ArrowRight, Box, FileText, Layers3 } from '@lucide/svelte';
   import { age, amount, short } from './format';
+  import { createdTokenLabel } from './detail/format';
   import { currencySymbol } from './network';
   const symbol = $derived(currencySymbol());
   import type { Overview } from './types';
@@ -113,6 +114,9 @@
             <div>
               To {#if tx.to}<a href={'/address/' + tx.to} title={tx.to}>
                   {short(tx.to, 5)}
+                </a>{:else if tx.contractAddress}<a href={'/address/' + tx.contractAddress}
+                  title={'Contract creation: ' + tx.contractAddress}>
+                  {createdTokenLabel(tx) ?? short(tx.contractAddress, 5)} (Created)
                 </a>{:else}<span class="muted">Contract creation</span>{/if}
             </div>
           </div>

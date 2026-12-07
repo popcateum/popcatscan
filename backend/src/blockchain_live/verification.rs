@@ -134,7 +134,11 @@ async fn submit(State(cfg): State<Config>, Json(mut s): Json<Submission>) -> Web
             "Source submission exceeds 4 MiB",
         ));
     }
-    if !versions(&cfg).await?.contains(&s.compiler) {
+    let available = versions(&cfg).await?;
+    if !available.iter().any(|version| {
+        *version == s.compiler
+            || version.split_once('+').map(|(release, _)| release) == Some(s.compiler.as_str())
+    }) {
         return Err(bad("Unsupported compiler release"));
     }
     let fingerprint = keccak256(bytes).to_string();
@@ -283,9 +287,7 @@ async fn verify(
     }
     let matched: Match = response.json().await.context("Invalid compiler response")?;
     ensure!(
-        matched
-            .version
-            .starts_with(&format!("{}+commit.", submission.compiler)),
+        compiler_matches(&submission.compiler, &matched.version),
         "Unexpected compiler release"
     );
     let (anchor, current_code) = deployed(cfg, node, &submission.address).await?;
@@ -294,6 +296,28 @@ async fn verify(
         "Contract runtime changed during compilation. Resubmit to verify its current code."
     );
     Ok((anchor, code, matched))
+}
+
+fn compiler_matches(requested: &str, actual: &str) -> bool {
+    if requested.contains("+commit.") {
+        actual.split(".Emscripten").next() == Some(requested)
+    } else {
+        actual.starts_with(&format!("{requested}+commit."))
+    }
+}
+
+#[cfg(test)]
+mod compiler_tests {
+    use super::compiler_matches;
+
+    #[test]
+    fn compiler_build_must_match_including_commit() {
+        let actual = "0.8.30+commit.73712a01.Emscripten.clang";
+        assert!(compiler_matches("0.8.30+commit.73712a01", actual));
+        assert!(compiler_matches("0.8.30", actual));
+        assert!(!compiler_matches("0.8.30+commit.00000000", actual));
+        assert!(!compiler_matches("0.8.3", actual));
+    }
 }
 
 async fn process(cfg: &Config, url: &str, job: Job) -> anyhow::Result<()> {

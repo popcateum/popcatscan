@@ -1,2 +1,5 @@
 target
 .env*
+compiler/node_modules
+compiler/compilers
+**/__pycache__

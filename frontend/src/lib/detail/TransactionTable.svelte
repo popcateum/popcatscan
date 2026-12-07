@@ -1,10 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { Eye } from '@lucide/svelte';
+  import { Eye, FileCode2 } from '@lucide/svelte';
   import type { PageResult, Tx } from '#lib/types.ts';
   import { currencySymbol } from '#lib/network.ts';
   const symbol = $derived(currencySymbol());
-  import { age, datetime, method, num, short, units } from './format';
+  import { age, createdTokenLabel, datetime, method, num, short, units } from './format';
   import ListFooter from './ListFooter.svelte';
   import ListDownload from './ListDownload.svelte';
   import Empty from './Empty.svelte';
@@ -136,7 +136,16 @@
                 {:else}<span class="explorer-transfer-icon" aria-hidden="true">→</span>{/if}
               </td>
               <td>
-                {#if !tx.to}<span class="explorer-muted">Contract creation</span>
+                {#if !tx.to && tx.contractAddress}
+                  {@const label = createdTokenLabel(tx)}
+                  <a class="created-contract explorer-code" href={'/address/' + tx.contractAddress}
+                    title={'Contract creation: ' + tx.contractAddress + (label ? ' · ' + label : '')}>
+                    <FileCode2 size={13} aria-hidden="true" />{short(tx.contractAddress, 5)}
+                  </a>
+                  {#if label}<a class="created-token" href={'/address/' + tx.contractAddress} title={label}>
+                    {label}
+                  </a>{/if}
+                {:else if !tx.to}<span class="explorer-muted">Contract creation</span>
                 {:else if tx.to.toLowerCase() === address.toLowerCase()}<span
                     class="explorer-code"
                     title={tx.to}
@@ -211,6 +220,19 @@
 </section>
 
 <style>
+  .created-token {
+    display: block;
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+  }
+  .created-contract {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
   .actions {
     display: flex;
     align-items: center;
