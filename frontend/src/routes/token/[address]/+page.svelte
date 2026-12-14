@@ -1,6 +1,6 @@
 <script lang="ts">
   import ReportTools from '#lib/reports/ReportTools.svelte';
-  import { Coins, FileCode2, Layers3 } from '@lucide/svelte';
+  import { ArrowUpRight, Coins, FileCode2, Globe, Layers3, Pencil } from '@lucide/svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import type { PageData } from './$types';
   import { assetAmount, assetUnits, nameOf } from '#lib/assets/format.ts';
@@ -25,6 +25,15 @@
   const supply = $derived(asset.totalSupply == null ? null : BigInt(asset.totalSupply));
   const indexedQuantity = $derived(BigInt(asset.holdersOverview?.totalQuantity ?? '0'));
   const denominator = $derived(supply && supply > 0n ? supply : indexedQuantity);
+  const officialSite = $derived.by(() => {
+    if (!data.profile?.website) return null;
+    try {
+      const site = new URL(data.profile.website);
+      return site.protocol === 'https:' && !site.username && !site.password ? site : null;
+    } catch {
+      return null;
+    }
+  });
   const hashTabs: Record<string, typeof data.tab> = {
     '#balances': 'holders',
     '#transfers': 'transfers',
@@ -61,10 +70,37 @@
       {#if nft}<Layers3 size={16} />{:else}<Coins size={16} />{/if}
     </span>
   {/snippet}
-  <ReportTools kind={nft ? 'collection':'token'} address={asset.address} notices={data.notices} live={data.overview?.dataMode === 'live'}/>
-  <div class="standard">
-    {#if nft}<Layers3 size={13} />{:else}<Coins size={13} />{/if}{asset.standard}
-  </div>
+  <ReportTools
+    kind={nft ? 'collection' : 'token'}
+    address={asset.address}
+    notices={data.notices}
+    live={data.overview?.dataMode === 'live'}
+  >
+    {#snippet controls()}
+      <div class="token-toolbar">
+        <span class="standard">
+          {#if nft}<Layers3 size={13} />{:else}<Coins size={13} />{/if}{asset.standard}
+        </span>
+        {#if officialSite}
+          <a
+            class="project-website"
+            href={officialSite.href}
+            title={officialSite.href}
+            aria-label={'Official website, ' + officialSite.hostname + ' (opens in a new tab)'}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Globe size={14} aria-hidden="true" />
+            <span>{officialSite.hostname}</span>
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
+        {/if}
+      </div>
+    {/snippet}
+    {#snippet actions()}
+      <a href={data.path + '/update'}><Pencil size={15} /> Update project information</a>
+    {/snippet}
+  </ReportTools>
   <div class="summary-cards">
     <section class="explorer-card">
       <h2>Overview</h2>
@@ -132,18 +168,8 @@
             <CopyButton value={asset.address} label="contract address" />
           </dd>
         </div>
-        <div>
-          <dt>Network</dt>
-          <dd>{data.chainName}</dd>
-        </div>
-        {#if data.profile?.website}<div><dt>Official website</dt><dd>
-          <a href={data.profile.website} target="_blank" rel="noopener noreferrer">{data.profile.website}</a>
-        </dd></div>{/if}
         {#if data.profile?.description}<div><dt>Description</dt><dd>{data.profile.description}</dd></div>{/if}
       </dl>
-      {#if data.overview?.dataMode === 'live'}
-        <a class="edit-profile" href={data.path + '/update'}>Update project information</a>
-      {/if}
     </section>
   </div>
   {#if !asset.indexed}<p class="source">
@@ -259,6 +285,13 @@
     margin-inline-end: 0.35rem;
     color: var(--blue);
   }
+  .token-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
   .standard {
     display: inline-flex;
     align-items: center;
@@ -267,14 +300,39 @@
     border: 1px solid var(--line);
     border-radius: 1rem;
     padding: 0.16rem 0.55rem;
-    margin: 0 0 0.8rem;
+    flex: none;
     font-size: 0.75rem;
     font-weight: 580;
+  }
+  .project-website {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    min-height: 30px;
+    padding: 0.24rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--ink);
+    background: var(--panel);
+    font-size: 0.8rem;
+  }
+  .project-website:hover {
+    background: var(--tint);
+    text-decoration: none;
+  }
+  .project-website span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .project-website :global(svg) {
+    flex: none;
+    color: var(--blue);
   }
   .tab-panel {
     scroll-margin-top: 6.5rem;
   }
-  .edit-profile {display:inline-block;margin-top:.8rem;font-size:.8rem}
   .summary-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
