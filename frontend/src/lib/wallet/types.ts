@@ -42,6 +42,8 @@ export interface WalletProfile extends AddressInfo {
   firstSent: TransactionReference | null;
   latestSent: TransactionReference | null;
   fundedBy: TransactionReference | null;
+  contractCreator?: { deployer: string; txHash: string; timestamp: number } | null;
+  tokenTracker?: TokenMetadata | null;
   holdings: Holding[];
   fromGenesis: boolean;
   holdingsComplete: boolean;

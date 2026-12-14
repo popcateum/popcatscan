@@ -27,17 +27,26 @@
   const address = $derived(data.account.address);
   const path = $derived('/address/' + address);
   const profile = $derived(data.profile);
+  const creator = $derived(profile?.contractCreator);
+  const tracker = $derived(profile?.tokenTracker);
+  const tokenStandard = $derived(tracker?.standard ?? data.account.tokenStandard);
+  const tokenName = $derived(tracker?.name?.trim());
+  const tokenSymbol = $derived(tracker?.symbol?.trim());
+  const tokenLabel = $derived(
+    tokenName && tokenSymbol && tokenName !== tokenSymbol
+      ? `${tokenName} (${tokenSymbol})`
+      : tokenName || tokenSymbol,
+  );
   const displayAddress = $derived(profile?.checksumAddress ?? address);
   const chain = $derived(profile?.chainName || data.chainName);
   const chainId = $derived(profile?.chainId ?? data.overview?.chainId);
   const chainKey = $derived(String(chainId ?? chain));
-  const kind = $derived(
-    data.account.verifiedContract ||
-      data.account.tokenStandard ||
-      profile?.accountType === 'contract'
-      ? 'Contract'
-      : 'Address',
+  const isContract = $derived(
+    Boolean(
+      creator || data.account.verifiedContract || tokenStandard || profile?.accountType === 'contract',
+    ),
   );
+  const kind = $derived(isContract ? 'Contract' : 'Address');
   const hue = $derived(parseInt(address.slice(2, 8), 16) % 360);
   const usdBalance = $derived(
     profile?.balanceWei != null && data.market
@@ -83,20 +92,16 @@
     <a class="api" href="/api-docs#address-api"><Code2 size={14} /> API Docs</a>
   </header>
 
-  {#if data.account.tokenStandard || data.account.verifiedContract || profile?.accountType === 'delegated'}
+  {#if data.account.verifiedContract || profile?.accountType === 'delegated'}
     <div class="labels">
       {#if data.account.verifiedContract}<a href={'/contractsVerified/' + address}>
           <BadgeCheck size={14} /> Verified Contract
-        </a>{/if}
-      {#if data.account.tokenStandard}<a href={'/token/' + address}>
-          <Layers3 size={14} />
-          {data.account.tokenStandard} Token Tracker
         </a>{/if}
       {#if profile?.accountType === 'delegated'}<span>Delegated Account</span>{/if}
     </div>
   {/if}
 
-  {#if kind === 'Contract'}<ReportTools kind="contract" {address} notices={data.notices} live={data.overview?.dataMode === 'live'}/>{/if}
+  {#if isContract}<ReportTools kind="contract" {address} notices={data.notices} live={data.overview?.dataMode === 'live'}/>{/if}
   <div class="summary">
     <section class="panel summary-card" aria-labelledby="wallet-overview">
       <h2 id="wallet-overview">Overview</h2>
@@ -147,59 +152,97 @@
             {#key chainKey + address}<NameTag {address} network={chain} {chainKey} />{/key}
           </dd>
         </div>
-        <div>
-          <dt>Transactions Sent</dt>
-          <dd class="milestones">
-            {#if profile?.firstSent && profile.latestSent}
-              <span>
-                <span class="muted">Latest</span>
-                <a
-                  href={'/tx/' + profile.latestSent.hash}
-                  title={datetime(profile.latestSent.timestamp)}
-                >
-                  {age(profile.latestSent.timestamp, data.now)}
-                  <ArrowUpRight size={11} />
+        {#if isContract}
+          <div>
+            <dt>Contract Creator</dt>
+            {#if creator}
+              <dd class="summary-links">
+                <a href={'/address/' + creator.deployer} title={creator.deployer}>
+                  {short(creator.deployer)}
                 </a>
-              </span>
-              <span>
-                <span class="muted">{profile.fromGenesis ? 'First' : 'First indexed'}</span>
+                <span class="divider" aria-hidden="true">|</span>
                 <a
-                  href={'/tx/' + profile.firstSent.hash}
-                  title={datetime(profile.firstSent.timestamp)}
+                  class="creation-tx"
+                  href={'/tx/' + creator.txHash}
+                  title={datetime(creator.timestamp)}
+                  aria-label={'Creation transaction, ' + age(creator.timestamp, data.now)}
                 >
-                  {age(profile.firstSent.timestamp, data.now)}
-                  <ArrowUpRight size={11} />
+                  {age(creator.timestamp, data.now)} <ArrowUpRight size={12} />
                 </a>
-              </span>
+              </dd>
             {:else}
-              <span class="muted">{profile ? 'No indexed sent transactions' : 'Unavailable'}</span>
+              <dd class="muted">No indexed deployment</dd>
             {/if}
-          </dd>
-        </div>
-        <div>
-          <dt>
-            Funded By <HelpTooltip
-              name="Funded By"
-              size={12}
-              help={'First successful direct transfer of ' +
-                symbol +
-                ' to this address. Block rewards and internal transfers are excluded.'}
-            />
-          </dt>
-          <dd>
-            {#if profile?.fundedBy}
-              <a href={'/address/' + profile.fundedBy.from} title={profile.fundedBy.from}>
-                {short(profile.fundedBy.from)}
+          </div>
+        {/if}
+        {#if tokenStandard}
+          <div>
+            <dt>Token Tracker</dt>
+            <dd class="summary-links">
+              <a class="tracker-link" href={'/token/' + address}>
+                {#if tokenStandard === 'ERC-20'}<Coins size={15} />{:else}<Layers3 size={15} />{/if}
+                <span>{tokenLabel || tokenStandard}</span>
               </a>
-              <span class="divider">|</span>
-              <a href={'/tx/' + profile.fundedBy.hash} title={datetime(profile.fundedBy.timestamp)}>
-                {age(profile.fundedBy.timestamp, data.now)}
-              </a>
-            {:else}<span class="muted">
-                {profile ? 'No indexed incoming transfer' : 'Unavailable'}
-              </span>{/if}
-          </dd>
-        </div>
+              {#if tokenLabel}<span class="token-standard">{tokenStandard}</span>{/if}
+            </dd>
+          </div>
+        {:else}
+          {#if !isContract}
+            <div>
+              <dt>Transactions Sent</dt>
+              <dd class="milestones">
+                {#if profile?.firstSent && profile.latestSent}
+                  <span>
+                    <span class="muted">Latest</span>
+                    <a
+                      href={'/tx/' + profile.latestSent.hash}
+                      title={datetime(profile.latestSent.timestamp)}
+                    >
+                      {age(profile.latestSent.timestamp, data.now)}
+                      <ArrowUpRight size={11} />
+                    </a>
+                  </span>
+                  <span>
+                    <span class="muted">{profile.fromGenesis ? 'First' : 'First indexed'}</span>
+                    <a
+                      href={'/tx/' + profile.firstSent.hash}
+                      title={datetime(profile.firstSent.timestamp)}
+                    >
+                      {age(profile.firstSent.timestamp, data.now)}
+                      <ArrowUpRight size={11} />
+                    </a>
+                  </span>
+                {:else}
+                  <span class="muted">{profile ? 'No indexed sent transactions' : 'Unavailable'}</span>
+                {/if}
+              </dd>
+            </div>
+          {/if}
+          <div>
+            <dt>
+              Funded By <HelpTooltip
+                name="Funded By"
+                size={12}
+                help={'First successful direct transfer of ' +
+                  symbol +
+                  ' to this address. Block rewards and internal transfers are excluded.'}
+              />
+            </dt>
+            <dd>
+              {#if profile?.fundedBy}
+                <a href={'/address/' + profile.fundedBy.from} title={profile.fundedBy.from}>
+                  {short(profile.fundedBy.from)}
+                </a>
+                <span class="divider">|</span>
+                <a href={'/tx/' + profile.fundedBy.hash} title={datetime(profile.fundedBy.timestamp)}>
+                  {age(profile.fundedBy.timestamp, data.now)}
+                </a>
+              {:else}<span class="muted">
+                  {profile ? 'No indexed incoming transfer' : 'Unavailable'}
+                </span>{/if}
+            </dd>
+          </div>
+        {/if}
       </dl>
     </section>
 
@@ -239,7 +282,7 @@
     </section>
   </div>
 
-  <WalletNav {address} tab={data.tab} verified={data.account.verifiedContract} isContract={kind === 'Contract'} />
+  <WalletNav {address} tab={data.tab} verified={data.account.verifiedContract} {isContract} />
   <WalletActivity {data} />
 </div>
 
@@ -401,6 +444,35 @@
   .divider {
     padding: 0 3px;
     color: var(--line);
+  }
+  .summary-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+  }
+  .summary-links .divider {
+    padding: 0;
+  }
+  .creation-tx,
+  .tracker-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tracker-link {
+    min-width: 0;
+  }
+  .tracker-link :global(svg) {
+    flex: none;
+  }
+  .token-standard {
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--muted);
+    background: var(--tint);
+    font-size: 0.69rem;
+    white-space: nowrap;
   }
   .network-name,
   .height {

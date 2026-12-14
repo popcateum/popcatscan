@@ -1,3 +1,17 @@
+<script module lang="ts">
+  import type { RootContent } from 'hast';
+  import { refractor } from 'refractor/core';
+  import solidity from 'refractor/solidity';
+
+  refractor.register(solidity);
+  refractor.languages.insertBefore('solidity', 'keyword', {
+    'solidity-keyword': {
+      pattern: /\b(?:abstract|catch|error|fallback|immutable|layout|leave|override|receive|transient|try|type|unchecked|virtual)\b/,
+      alias: 'keyword',
+    },
+  });
+</script>
+
 <script lang="ts">
   import { page } from '$app/state';
   import { BadgeCheck, Code2, FileCode2, FolderOpen, Maximize2, Search, X } from '@lucide/svelte';
@@ -24,6 +38,7 @@
   let expanded = $state(false);
   const current = $derived(files.includes(chosen) ? chosen : (files[0] ?? ''));
   const code = $derived(contract.sources[current] ?? '');
+  const highlighted = $derived(refractor.highlight(code, 'solidity').children);
   const lineNumbers = $derived(
     code
       .split('\n')
@@ -111,6 +126,14 @@
     </dl>
   </details>
 </section>
+{#snippet codeTokens(nodes: RootContent[])}
+  {#each nodes as node}
+    {#if node.type === 'text'}{node.value}{:else if node.type === 'element'}
+      <span class={node.properties.className}>{@render codeTokens(node.children)}</span>
+    {/if}
+  {/each}
+{/snippet}
+
 {#snippet sourceBrowser()}
   <div class="source-grid">
     <aside aria-label="Source files">
@@ -152,7 +175,7 @@
         <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users scroll this source pane independently.) -->
         <div class="code-pane" tabindex="0" role="region" aria-label={'Source code for ' + current}>
           <pre aria-hidden="true" class="line-numbers">{lineNumbers}</pre>
-          <pre><code>{code}</code></pre>
+          <pre><code>{@render codeTokens(highlighted)}</code></pre>
         </div>
       {/key}
     </div>
@@ -378,6 +401,26 @@
     overflow: auto;
     max-height: 55vh;
     background: var(--panel);
+  }
+  .code-pane :global(.token.comment) {
+    color: light-dark(#3c6c56, #8ec7a2);
+  }
+  .code-pane :global(.token.keyword) {
+    color: light-dark(#7836a8, #d8a6f5);
+  }
+  .code-pane :global(.token.function) {
+    color: light-dark(#1457a1, #86baff);
+  }
+  .code-pane :global(.token.builtin),
+  .code-pane :global(.token.class-name) {
+    color: light-dark(#066a78, #7dd6df);
+  }
+  .code-pane :global(.token.string) {
+    color: light-dark(#aa373d, #ffa7a1);
+  }
+  .code-pane :global(.token.number),
+  .code-pane :global(.token.boolean) {
+    color: light-dark(#8a4d13, #efbb7e);
   }
   pre {
     font:

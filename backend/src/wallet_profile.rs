@@ -78,6 +78,42 @@ async fn milestone(
 
 #[derive(FromRow, Serialize)]
 #[serde(rename_all = "camelCase")]
+struct ContractCreator {
+    deployer: String,
+    tx_hash: String,
+    timestamp: i64,
+}
+
+async fn contract_creator(db: &mut PgConnection, address: &str) -> Result<Option<ContractCreator>> {
+    Ok(sqlx::query_as(
+        "SELECT c.deployer, c.tx_hash, b.timestamp
+         FROM (
+             SELECT c.deployer, c.tx_hash, c.block_number, t.transaction_index, -1 AS position
+             FROM more_contract_creations c JOIN transactions t ON t.hash=c.tx_hash
+             WHERE c.address=$1
+             UNION ALL
+             SELECT c.data->>'from', t.hash, c.block_number, t.transaction_index, c.position
+             FROM wallet_internal_calls c
+             JOIN transactions t ON t.hash=c.data->>'hash' AND t.block_number=c.block_number
+             WHERE c.data->>'to'=$1 AND c.data->>'type' IN ('CREATE', 'CREATE2')
+               AND c.data->'success'='true'::jsonb
+             ORDER BY block_number DESC, transaction_index DESC, position DESC LIMIT 1
+         ) c JOIN blocks b ON b.number=c.block_number",
+    )
+    .bind(address)
+    .fetch_optional(db)
+    .await?)
+}
+
+#[derive(FromRow, Serialize)]
+struct TokenTracker {
+    standard: String,
+    name: Option<String>,
+    symbol: Option<String>,
+}
+
+#[derive(FromRow, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Holding {
     contract_address: String,
     name: Option<String>,
@@ -137,6 +173,17 @@ async fn profile(State(cfg): State<Config>, Path(raw): Path<String>) -> Result<J
     let first = milestone(&mut db, &id, Milestone::FirstSent).await?;
     let latest = milestone(&mut db, &id, Milestone::LatestSent).await?;
     let funder = milestone(&mut db, &id, Milestone::FundedBy).await?;
+    let creator = contract_creator(&mut db, &id).await?;
+    let tracker = if address.token_standard.is_some() {
+        sqlx::query_as::<_, TokenTracker>(
+            "SELECT standard, name, symbol FROM tokens WHERE address=$1",
+        )
+        .bind(&id)
+        .fetch_optional(&mut *db)
+        .await?
+    } else {
+        None
+    };
     let holdings = holdings(&mut db, &id).await?;
     db.commit().await?;
 
@@ -155,6 +202,7 @@ async fn profile(State(cfg): State<Config>, Path(raw): Path<String>) -> Result<J
         "address": address.address, "checksumAddress": checksum,
         "transactionCount": address.transaction_count,
         "verifiedContract": address.verified_contract, "tokenStandard": address.token_standard,
+        "contractCreator": creator, "tokenTracker": tracker,
         "chainId": chain_id, "chainName": coverage.chain_name.unwrap_or(cfg.chain_name),
         "dataMode": mode, "blockNumber": coverage.block_number, "fromGenesis": coverage.from_genesis,
         "balanceWei": state.balance_wei, "nonce": state.nonce, "accountType": state.account_type,
