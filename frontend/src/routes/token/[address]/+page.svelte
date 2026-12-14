@@ -56,6 +56,11 @@
   trail={nft ? 'NFT Collection' : 'Token Tracker'}
   logoSrc={data.profile?.logoUrl ? data.path + '/logo' : undefined}
 >
+  {#snippet logoFallback()}
+    <span class="asset-icon title-icon" aria-hidden="true">
+      {#if nft}<Layers3 size={16} />{:else}<Coins size={16} />{/if}
+    </span>
+  {/snippet}
   <ReportTools kind={nft ? 'collection':'token'} address={asset.address} notices={data.notices} live={data.overview?.dataMode === 'live'}/>
   <div class="standard">
     {#if nft}<Layers3 size={13} />{:else}<Coins size={13} />{/if}{asset.standard}
@@ -249,6 +254,11 @@
 </Frame>
 
 <style>
+  .title-icon {
+    vertical-align: middle;
+    margin-inline-end: 0.35rem;
+    color: var(--blue);
+  }
   .standard {
     display: inline-flex;
     align-items: center;

@@ -8,6 +8,7 @@
     subtitle = '',
     trail,
     logoSrc,
+    logoFallback,
     tools,
     children,
   }: {
@@ -15,6 +16,7 @@
     subtitle?: string;
     trail: string;
     logoSrc?: string;
+    logoFallback?: Snippet;
     tools?: Snippet;
     children: Snippet;
   } = $props();
@@ -23,7 +25,8 @@
 <div class="explorer container">
   <div class="explorer-heading" class:with-tools={!!tools}>
     <h1>
-      {#if logoSrc}<img class="title-logo" src={logoSrc} width="32" height="32" alt="" />{/if}
+      {#if logoSrc}<img class="title-logo" src={logoSrc} width="32" height="32" alt="" />
+      {:else if logoFallback}{@render logoFallback()}{/if}
       {title}
       {#if subtitle}<span>{subtitle}</span>{/if}
     </h1>

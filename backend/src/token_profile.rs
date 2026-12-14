@@ -17,7 +17,7 @@ use crate::api::{ApiError, Config, Result, normalize_hex};
 
 mod input;
 mod logo;
-pub(crate) use logo::static_webp as sanitize_admin_logo;
+pub(crate) use logo::{prepare as prepare_logo, static_webp as sanitize_admin_logo};
 mod proof;
 pub(crate) use proof::signed as verify_wallet_signature;
 mod review;
@@ -276,8 +276,10 @@ async fn public_profile(
 async fn logo(State(cfg): State<Config>, Path(raw): Path<String>) -> Result<Response> {
     let address = normalize_hex(&raw, 40)?;
     let bytes: Vec<u8> = sqlx::query_scalar(
-        "SELECT s.logo_webp FROM visible_token_profiles p
-        JOIN token_profile_submissions s ON s.id=p.logo_submission_id WHERE p.address=$1 AND p.has_logo AND s.logo_webp IS NOT NULL",
+        "SELECT coalesce(l.image,s.logo_webp) FROM visible_token_profiles p
+         LEFT JOIN admin_token_logos l ON l.address=p.address AND p.has_admin_logo
+         LEFT JOIN token_profile_submissions s ON s.id=p.logo_submission_id
+         WHERE p.address=$1 AND p.has_logo AND (l.image IS NOT NULL OR s.logo_webp IS NOT NULL)",
     )
     .bind(address)
     .fetch_optional(&cfg.db)

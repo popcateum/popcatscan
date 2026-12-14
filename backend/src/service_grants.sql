@@ -2,7 +2,7 @@
 GRANT SELECT ON
     admin_audit, admin_brand_assets, admin_brand_versions, admin_invitations, admin_login_limits,
     admin_policy, admin_profile_operations, admin_runtime, admin_runtime_status, admin_sessions,
-    admin_setting_changes, admin_setting_proposals, admin_users, approved_token_profiles,
+    admin_setting_changes, admin_setting_proposals, admin_token_logos, admin_users, approved_token_profiles,
     blockchain_backfill_queue, blockchain_bridges, blockchain_demo_rows, blockchain_deposit_contracts,
     blockchain_entries, blocks, chain_totals, contract_opcode_fingerprints, contract_verification_jobs,
     explorer_meta, explorer_node_samples, forked_blocks, live_verified_contracts,
@@ -10,13 +10,13 @@ GRANT SELECT ON
     more_contract_creations, more_event_logs, more_event_queue, nft_item_metadata, nft_trades,
     observed_heads, public_message_signatures, report_cases, report_challenges, report_entries,
     report_events, report_operation_receipts, report_overlays, token_backfill_queue, token_indexed_blocks,
-    token_profile_challenges, token_profile_submissions, token_transfers, tokens, transactions,
+    token_profile_challenges, token_profile_display_source, token_profile_submissions, token_transfers, tokens, transactions,
     visible_token_profiles, wallet_internal_calls, wallet_trace_blocks
 TO popcatscan_api;
 GRANT INSERT ON
     admin_audit, admin_brand_assets, admin_brand_versions, admin_invitations, admin_login_limits,
     admin_profile_operations, admin_runtime_status, admin_sessions, admin_setting_changes,
-    admin_setting_proposals, admin_users, contract_opcode_fingerprints, contract_verification_jobs,
+    admin_setting_proposals, admin_token_logos, admin_users, contract_opcode_fingerprints, contract_verification_jobs,
     explorer_node_samples, live_verified_contracts, mcp_calls, mcp_connections, mcp_consents,
     mcp_credentials, mcp_rate, nft_item_metadata, public_message_signatures, report_cases,
     report_challenges, report_entries, report_events, report_operation_receipts,
@@ -24,7 +24,7 @@ GRANT INSERT ON
 TO popcatscan_api;
 GRANT UPDATE ON
     admin_audit, admin_login_limits, admin_policy, admin_runtime, admin_runtime_status,
-    admin_setting_proposals, admin_users, contract_verification_jobs, live_verified_contracts,
+    admin_setting_proposals, admin_token_logos, admin_users, contract_verification_jobs, live_verified_contracts,
     mcp_connections, mcp_consents, mcp_credentials, mcp_policy, mcp_rate, nft_item_metadata,
     public_message_signatures, report_cases, report_entries, token_profile_submissions, wallet_trace_blocks
 TO popcatscan_api;

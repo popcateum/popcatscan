@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 mod auth;
 mod proposals;
+mod token_images;
 pub type AdminResult<T> = Result<T, (StatusCode, String)>;
 
 fn bad(msg: &str) -> (StatusCode, String) {
@@ -102,6 +103,12 @@ const PROFILES: &[&str] = &[
     "decide_submission",
     "propose_submission_decision",
 ];
+const TOKEN_IMAGES: &[&str] = &[
+    "list_indexed_tokens",
+    "get_token_image",
+    "publish_token_image",
+    "delete_token_image",
+];
 const SETTINGS: &[&str] = &[
     "get_settings",
     "get_indexer_status",
@@ -131,6 +138,10 @@ fn required_role(name: &str) -> Option<u8> {
         | "set_admin_enabled"
         | "get_audit"
         | "get_settings"
+        | "list_indexed_tokens"
+        | "get_token_image"
+        | "publish_token_image"
+        | "delete_token_image"
         | "test_rpc"
         | "publish_branding"
         | "restore_branding"
@@ -198,13 +209,20 @@ pub async fn mcp_call(
 }
 async fn log_start(cfg: &Config, actor: &str, name: &str, args: &Value) -> AdminResult<i64> {
     // Record identifiers only. Tool arguments can contain credentials, artwork and private evidence.
-    let subject = ["report_id", "submission_id", "proposal_id", "id", "login"]
-        .into_iter()
-        .find_map(|k| args[k].as_str())
-        .unwrap_or("")
-        .chars()
-        .take(100)
-        .collect::<String>();
+    let subject = [
+        "report_id",
+        "submission_id",
+        "proposal_id",
+        "id",
+        "login",
+        "address",
+    ]
+    .into_iter()
+    .find_map(|k| args[k].as_str())
+    .unwrap_or("")
+    .chars()
+    .take(100)
+    .collect::<String>();
     sqlx::query_scalar("INSERT INTO admin_audit(actor,operation,status,subject) VALUES($1,$2,'started',$3) RETURNING id")
     .bind(actor).bind(name).bind(subject).fetch_one(&cfg.db).await.map_err(db)
 }
@@ -239,6 +257,8 @@ pub(crate) async fn execute(
         crate::token_profile::review_operation(cfg, actor, name, args)
             .await
             .map_err(domain)
+    } else if TOKEN_IMAGES.contains(&name) {
+        token_images::operation(cfg, name, args).await
     } else if SETTINGS.contains(&name) {
         crate::admin_settings::operation(cfg, actor, name, args)
             .await
@@ -292,7 +312,12 @@ mod tests {
     use super::*;
     #[test]
     fn every_domain_action_has_an_explicit_human_role() {
-        for name in REPORTS.iter().chain(PROFILES).chain(SETTINGS) {
+        for name in REPORTS
+            .iter()
+            .chain(PROFILES)
+            .chain(TOKEN_IMAGES)
+            .chain(SETTINGS)
+        {
             assert!(
                 required_role(name).is_some(),
                 "missing permission for {name}"
@@ -306,6 +331,8 @@ mod tests {
             "set_admin_enabled",
             "decide_settings_proposal",
             "get_settings_proposal",
+            "publish_token_image",
+            "delete_token_image",
         ] {
             assert_eq!(required_role(name), Some(2), "{name}");
         }

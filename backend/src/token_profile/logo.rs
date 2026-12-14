@@ -14,12 +14,12 @@ const BAD_WEBP: &str =
 const BAD_PNG: &str = "Invalid legacy PNG logo. Choose an image using the upload form.";
 static DECODERS: Semaphore = Semaphore::const_new(3);
 
-pub(super) struct Logo {
+pub(crate) struct Logo {
     pub webp: Vec<u8>,
     pub signed_hash: B256,
 }
 
-pub(super) async fn prepare(webp: Option<String>, png: Option<String>) -> Result<Option<Logo>> {
+pub(crate) async fn prepare(webp: Option<String>, png: Option<String>) -> Result<Option<Logo>> {
     let (encoded, legacy) = match (webp, png) {
         (None, None) => return Ok(None),
         (Some(s), None) => (s, false),

@@ -89,8 +89,10 @@ async fn snapshot_on(
             (json!({"name":known.as_deref().unwrap_or(&t.address)}), None)
         }
         _ => {
-            let known:Option<Source>=sqlx::query_as("SELECT jsonb_build_object('name',coalesce(t.name,t.symbol,t.address),'website',p.website,'description',p.description,'version',p.submission_id,'standard',t.standard),s.logo_webp
-            FROM tokens t LEFT JOIN approved_token_profiles p ON p.address=t.address LEFT JOIN token_profile_submissions s ON s.id=p.logo_submission_id WHERE t.address=$1 AND (t.standard='ERC-20')=$2")
+            let known:Option<Source>=sqlx::query_as("SELECT jsonb_build_object('name',coalesce(t.name,t.symbol,t.address),'website',p.website,'description',p.description,'version',p.submission_id,'standard',t.standard),coalesce(l.image,s.logo_webp)
+            FROM tokens t LEFT JOIN token_profile_display_source p ON p.address=t.address
+            LEFT JOIN admin_token_logos l ON l.address=p.address AND p.has_admin_logo
+            LEFT JOIN token_profile_submissions s ON s.id=p.logo_submission_id WHERE t.address=$1 AND (t.standard='ERC-20')=$2")
                 .bind(&t.address).bind(t.kind=="token").fetch_optional(&mut *db).await?;
             match known {
                 Some(data)=>data,
