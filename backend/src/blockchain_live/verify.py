@@ -44,22 +44,29 @@ def compiler(version, contract_input):
     return ident[1], build["contracts"]
 
 
-def runtime_match(deployed, artifact):
-    """All non-immutable bytes, including the source-bound Solidity metadata, must match."""
+def runtime_match(deployed, artifact, metadata=None):
+    """Compare every byte, including any compiler trailer emitted for these settings."""
     template = bytearray.fromhex(artifact["object"])
     require(template and len(template) == len(deployed), "Deployed runtime size differs")
-    trailer_size = int.from_bytes(template[-2:], "big")
-    trailer = template[-2 - trailer_size:-2]
-    require(0 < trailer_size < len(template) - 2 and
-            any(tag in trailer for tag in (b"dipfs", b"ebzzr0", b"ebzzr1")),
-            "A Solidity metadata content hash is required for source verification")
+    metadata = metadata or {}
+    code_end = len(template)
+    if metadata.get("appendCBOR") is not False:
+        trailer_size = int.from_bytes(template[-2:], "big")
+        code_end -= trailer_size + 2
+        require(trailer_size > 0 and code_end > 0, "Invalid Solidity metadata trailer")
+        trailer = template[code_end:-2]
+        if metadata.get("bytecodeHash") == "none":
+            require(b"dsolc" in trailer, "Missing Solidity compiler version")
+        else:
+            require(any(tag in trailer for tag in (b"dipfs", b"ebzzr0", b"ebzzr1")),
+                    "Missing Solidity metadata hash for the selected compiler settings")
     values = {}
     ranges = []
     for variable, refs in artifact.get("immutableReferences", {}).items():
         for ref in refs:
             start, length = ref["start"], ref["length"]
             end = start + length
-            require(length == 32 and 0 <= start < end <= len(template) - trailer_size - 2,
+            require(length == 32 and 0 <= start < end <= code_end,
                     "Invalid compiler immutable range")
             require(not any(template[start:end]), "Immutable placeholder is not empty")
             ranges.append((start, end))
@@ -81,7 +88,7 @@ def compile_target(contract_input, source_path, name, version, compile_fn):
     require(source_path in sources, "Contract source file is missing")
     settings = contract_input.setdefault("settings", {})
     require(not settings.get("stopAfter"), "Full compilation is required")
-    settings["outputSelection"] = {source_path: {name: ["metadata", "evm.deployedBytecode.object",
+    settings["outputSelection"] = {source_path: {name: ["metadata", "evm.bytecode.object", "evm.deployedBytecode.object",
                                                          "evm.deployedBytecode.immutableReferences"]}}
     version, build = compile_fn(version, contract_input)
     require(name in build.get(source_path, {}), "Contract target was not found in the compiled source")
@@ -89,10 +96,24 @@ def compile_target(contract_input, source_path, name, version, compile_fn):
     metadata = json.loads(target["metadata"])
     bound_sources = {p: sources[p]["content"] for p in metadata["sources"]}
     require(metadata["settings"]["compilationTarget"] == {source_path: name}, "Unexpected compilation target")
-    # The verified runtime trailer contains the digest of this compiler metadata.
     abi = metadata["output"]["abi"]
     require(isinstance(abi, list), "Missing compiler-generated ABI")
     return version, target, bound_sources, abi
+
+
+def creation_candidate(target, abi, arguments):
+    """Return the two components to compare with the indexed deployment input."""
+    inputs = next((entry["inputs"] for entry in abi if entry["type"] == "constructor"), [])
+    if not arguments and inputs:
+        return None, None
+    raw = (arguments or "").lower().removeprefix("0x")
+    require(re.fullmatch(r"(?:[0-9a-f]{64})*", raw) and len(raw) >= 64 * len(inputs),
+            "Expected ABI-encoded constructor arguments")
+    require(inputs or not raw, "This constructor takes no arguments")
+    code = target["evm"]["bytecode"]["object"]
+    if not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", code):
+        return None, None
+    return "0x" + code.lower(), "0x" + raw
 
 
 def main():
@@ -102,6 +123,7 @@ def main():
     parser.add_argument("--address", required=True)
     parser.add_argument("--contract", required=True, help="Source path and contract name, e.g. contracts/WPOP.sol:WPOP")
     parser.add_argument("--input", type=Path, required=True, help="Solidity Standard JSON with all source contents")
+    parser.add_argument("--constructor-args", help="ABI-encoded constructor arguments in hex for an exact match")
     parser.add_argument("--check-only", action="store_true", help="Compare on chain without writing the registry")
     args = parser.parse_args()
     address = args.address.lower()
@@ -142,33 +164,52 @@ def main():
             "RPC genesis differs from the indexed network")
     code = rpc("eth_getCode", [address, {"blockHash": anchor["hash"], "requireCanonical": True}])
     require(isinstance(code, str) and re.fullmatch(r"0x(?:[a-fA-F0-9]{2})+", code), "No deployed runtime at this block")
-    values = runtime_match(bytes.fromhex(code[2:]), target["evm"]["deployedBytecode"])
+    values = runtime_match(bytes.fromhex(code[2:]), target["evm"]["deployedBytecode"],
+                           contract_input["settings"].get("metadata"))
+    creation, arguments = creation_candidate(target, abi, args.constructor_args)
+    creation_tx = None
+    if creation:
+        # Both components have been validated as hex and the height comes from PostgreSQL.
+        query = f"SELECT public.match_contract_creation('{address}',{anchor['height']},'{creation}','{arguments}');"
+        creation_tx = run(psql, query.encode()).strip() or None
+    require(not args.constructor_args or creation_tx,
+            "No indexed direct deployment matches the creation code and supplied constructor arguments")
     code_hash = rpc("web3_sha3", [code])
     require(isinstance(code_hash, str) and re.fullmatch(r"0x[a-f0-9]{64}", code_hash), "Invalid runtime code hash")
     require(rpc("eth_getBlockByNumber", [hex(anchor["height"]), False])["hash"] == anchor["hash"],
             "Verification block was reorganized; retry")
     record = {"address": address, "name": name, "compiler": version, "block": anchor["height"],
               "hash": anchor["hash"], "codeHash": code_hash, "path": source_path, "sources": bound_sources,
-              "input": contract_input, "values": values, "abi": abi}
+              "input": contract_input, "values": values, "abi": abi,
+              "creationTx": creation_tx, "arguments": arguments if creation_tx else None,
+              "prefix": creation[:66] if creation_tx else None}
     if not args.check_only:
         # Base64 encodes the complete JSON argument. No user source text becomes SQL.
         encoded = base64.b64encode(json.dumps(record).encode()).decode()
         query = """
         WITH payload AS (SELECT convert_from(decode('%s','base64'),'UTF8')::jsonb j)
         INSERT INTO live_verified_contracts(address,name,compiler,block_number,block_hash,code_hash,
-            source_path,sources,compiler_input,immutable_values,abi)
+            source_path,sources,compiler_input,immutable_values,abi,creation_tx_hash,constructor_arguments,creation_prefix)
         SELECT j->>'address',j->>'name',j->>'compiler',b.number,b.hash,j->>'codeHash',
-            j->>'path',j->'sources',j->'input',j->'values',j->'abi'
+            j->>'path',j->'sources',j->'input',j->'values',j->'abi',j->>'creationTx',j->>'arguments',j->>'prefix'
         FROM payload JOIN blocks b ON b.number=(j->>'block')::bigint AND b.hash=j->>'hash'
+        WHERE public.lock_canonical_block(b.hash,b.number)
         ON CONFLICT (address) DO UPDATE SET name=EXCLUDED.name, compiler=EXCLUDED.compiler,
             verified_at=now(), block_number=EXCLUDED.block_number, block_hash=EXCLUDED.block_hash,
             code_hash=EXCLUDED.code_hash,source_path=EXCLUDED.source_path,sources=EXCLUDED.sources,
-            compiler_input=EXCLUDED.compiler_input,immutable_values=EXCLUDED.immutable_values,abi=EXCLUDED.abi
+            compiler_input=EXCLUDED.compiler_input,immutable_values=EXCLUDED.immutable_values,abi=EXCLUDED.abi,
+            creation_tx_hash=EXCLUDED.creation_tx_hash,constructor_arguments=EXCLUDED.constructor_arguments,
+            creation_prefix=EXCLUDED.creation_prefix
+        WHERE live_verified_contracts.code_hash <> EXCLUDED.code_hash
+           OR (live_verified_contracts.creation_tx_hash IS NULL AND EXCLUDED.creation_tx_hash IS NOT NULL)
+           OR NOT EXISTS (SELECT FROM blocks WHERE hash=live_verified_contracts.block_hash
+                          AND number=live_verified_contracts.block_number)
         RETURNING address;
         """ % encoded
-        require(run(psql, query.encode()).strip() == address, "Verification block changed; retry")
+        require(run(psql, query.encode()).strip() == address, "Contract already verified or verification block changed")
     action = "Matched" if args.check_only else "Registered"
     print(f"{action} {source_path}:{name} at {address} on chain {chain_id}, block {anchor['height']}.")
+    print(f"Exact Match · {creation_tx}" if creation_tx else "Runtime Match")
     print(f"Runtime hash {code_hash} · {len(values)} constructor immutable(s).")
 
 

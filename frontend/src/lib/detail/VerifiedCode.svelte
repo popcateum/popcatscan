@@ -48,6 +48,9 @@
   const optimizer = $derived(
     contract.settings?.optimizer as { enabled?: boolean; runs?: number } | undefined,
   );
+  const metadata = $derived(
+    contract.settings?.metadata as { bytecodeHash?: string; appendCBOR?: boolean } | undefined,
+  );
   const license = $derived(
     contract.sources[contract.sourcePath]
       ?.match(/SPDX-License-Identifier:[ \t]*([^\r\n*]+)/)?.[1]
@@ -61,6 +64,11 @@
     <h2>Verified contract source</h2>
     <span class="match">{contract.matchType}</span>
   </header>
+  {#if metadata?.bytecodeHash === 'none' || metadata?.appendCBOR === false}
+    <p class="hash-note">
+      This deployment has no metadata hash. Different source files can produce the same bytecode.
+    </p>
+  {/if}
   <dl class="specs">
     <div>
       <dt>Contract Name</dt>
@@ -104,6 +112,24 @@
           <CopyButton value={contract.address} label="contract address" />
         </dd>
       </div>
+      <div>
+        <dt>Deployment</dt>
+        <dd>
+          {#if contract.creationTxHash}
+            <a class="explorer-code" href={'/tx/' + contract.creationTxHash}>{contract.creationTxHash}</a>
+          {:else}
+            Only the deployed runtime was verified.
+          {/if}
+        </dd>
+      </div>
+      {#if contract.constructorArguments}
+        <div>
+          <dt>Constructor arguments</dt>
+          <dd class="explorer-code">
+            {contract.constructorArguments === '0x' ? 'None' : contract.constructorArguments}
+          </dd>
+        </div>
+      {/if}
       <div>
         <dt>Verified (UTC)</dt>
         <dd>{datetime(contract.verifiedAt)}</dd>
@@ -228,6 +254,11 @@
 </dialog>
 
 <style>
+  .hash-note {
+    margin: 0.75rem 1rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
   header {
     display: flex;
     align-items: center;

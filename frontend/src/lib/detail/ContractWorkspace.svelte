@@ -35,7 +35,7 @@
     {#if data.contract}
       {#key data.contract.address}<VerifiedCode contract={data.contract} />{/key}
     {:else}
-      <UnverifiedCode {address} />
+      <UnverifiedCode {address} similar={data.similar} />
     {/if}
   {:else if data.interaction}
     {@const iface = data.interaction}

@@ -30,7 +30,11 @@
       <p>The result will appear here when the compiler finishes.</p>
       <a href="?refresh" data-sveltekit-reload>Refresh status</a>
     {:else if ticket.status === 'verified'}
-      <p>The compiled runtime matched the deployed bytecode.</p>
+      {#if ticket.matchType === 'Exact Match'}
+        <p><strong>Exact Match</strong> · Creation bytecode, constructor arguments and deployed runtime all match.</p>
+      {:else}
+        <p><strong>Runtime Match</strong> · The deployed runtime matches. Creation code and constructor arguments remain unverified.</p>
+      {/if}
       <a class="verify-button" href={'/contractsVerified/' + ticket.address}>View verified source</a>
     {:else}
       <p class="verify-note">{ticket.message || 'Submit the source against the current chain to verify this contract.'}</p>

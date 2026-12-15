@@ -107,6 +107,12 @@ python3 backend/src/blockchain_live/verify.py --env-file .env.popcateum.local \
   --input pns-standard-input.json --check-only
 ```
 
+배포 시 메타데이터 해시를 생략했다면 Standard JSON의 `settings.metadata.bytecodeHash: "none"` 또는 `appendCBOR: false` 설정을 그대로 사용한다. 검증기는 컴파일러가 지정한 immutable 위치만 채운 후 메타데이터를 포함한 전체 런타임을 비교한다. 해시가 없으면 서로 다른 소스가 같은 바이트코드를 만들 수 있다.
+
+- **Exact Match**는 인덱싱한 직접 배포 거래의 입력 전체까지 일치한 경우다. 생성자가 인자를 받으면 ABI로 인코딩한 16진수를 웹 폼, API의 `constructorArguments` 또는 CLI의 `--constructor-args`로 제출한다. 제출한 인자가 배포 거래와 일치해야 한다.
+- **Runtime Match**는 실행 코드만 확인한 경우다. 내부 배포, 직접 배포 거래 미수집, 필수 생성자 인자 생략 등이 해당한다. 나중에 다시 제출해 Exact Match로 갱신할 수 있다.
+- **Similar Match**는 생성자 인자를 제외한 생성 코드가 같은 Exact Match 배포의 소스 링크를 제공한다. 해당 주소에 검증 표시나 ABI를 부여하지 않는다.
+
 현재 Popcateum 인스턴스에 등록한 PNS, Canopener, MintV1은 공개 소스를 다시 컴파일해 런타임 코드와 메타데이터가 일치함을 확인했다. [검증된 컨트랙트 목록](http://127.0.0.1:3001/contractsVerified) · [PNS 소스](https://github.com/popcateum/PNS) · [Canopener·MintV1 소스](https://github.com/popcateum/canopener-contracts)
 
 ### 웹에서 소스·프로젝트 정보 등록

@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "blockchain_live"))
 from worker import CATALOG, VERSIONS, compiler
-from verify import compile_target, runtime_match
+from verify import compile_target, creation_candidate, runtime_match
 
 
 class CompilerTests(unittest.TestCase):
@@ -26,8 +26,59 @@ class CompilerTests(unittest.TestCase):
                 runtime = artifact["evm"]["deployedBytecode"]
                 code = bytes.fromhex(runtime["object"])
                 self.assertEqual(runtime_match(code, runtime), {})
+                init, args = creation_candidate(artifact, abi, None)
+                self.assertTrue(init and len(init) > 2)
+                self.assertEqual(args, "0x")
+                with self.assertRaises(ValueError):
+                    runtime_match(code[:-3] + bytes([code[-3] ^ 1]) + code[-2:], runtime)
                 with self.assertRaises(ValueError):
                     runtime_match(bytes([code[0] ^ 1]) + code[1:], runtime)
+
+    def test_metadata_free_deployments(self):
+        for version, metadata in (("0.7.6", {"bytecodeHash": "none"}),
+                                  ("0.8.30", {"bytecodeHash": "none", "appendCBOR": False})):
+            with self.subTest(version=version):
+                source = {
+                    "language": "Solidity",
+                    "sources": {"Factory.sol": {"content": """
+                        contract Factory {
+                            address public immutable self = address(this);
+                            function owner() external view returns (address) { return self; }
+                        }
+                    """}},
+                    "settings": {"metadata": metadata},
+                }
+                _, artifact, _, abi = compile_target(source, "Factory.sol", "Factory", version, compiler)
+                runtime = artifact["evm"]["deployedBytecode"]
+                code = bytearray.fromhex(runtime["object"])
+                key, refs = next(iter(runtime["immutableReferences"].items()))
+                self.assertGreaterEqual(len(refs), 2)
+                value = bytes.fromhex("00" * 12 + "ab" * 20)
+                for ref in refs:
+                    code[ref["start"]:ref["start"] + 32] = value
+                self.assertEqual(runtime_match(code, runtime, metadata), {key: "0x" + value.hex()})
+                self.assertEqual(creation_candidate(artifact, abi, None),
+                                 ("0x" + artifact["evm"]["bytecode"]["object"], "0x"))
+                with self.assertRaises(ValueError):
+                    runtime_match(code, runtime)
+                for offset in (0, -1, refs[0]["start"]):
+                    altered = code.copy()
+                    altered[offset] ^= 1
+                    with self.assertRaises(ValueError):
+                        runtime_match(altered, runtime, metadata)
+
+    def test_constructor_arguments(self):
+        target = {"evm": {"bytecode": {"object": "6000"}}}
+        abi = [{"type": "constructor", "inputs": [{"type": "uint256"}]}]
+        args = "ab" * 32
+        self.assertEqual(creation_candidate(target, abi, None), (None, None))
+        self.assertEqual(creation_candidate(target, abi, args), ("0x6000", "0x" + args))
+        self.assertEqual(creation_candidate(target, abi, "0x" + args.upper()), ("0x6000", "0x" + args))
+        for invalid in ["0x", "abcd", "zz" * 32]:
+            with self.assertRaises(ValueError):
+                creation_candidate(target, abi, invalid)
+        with self.assertRaises(ValueError):
+            creation_candidate(target, [], args)
 
     def test_original_short_versions_remain_supported(self):
         source = {"language": "Solidity", "sources": {"Empty.sol": {"content": "pragma solidity >=0.8.0; contract Empty {}"}}}

@@ -7,6 +7,7 @@ interface Ticket {
   compiler: string;
   status: 'queued' | 'running' | 'verified' | 'failed' | 'superseded';
   message: string | null;
+  matchType: string | null;
 }
 export const load: PageServerLoad = async ({ params, fetch, depends }) => {
   depends('explorer:verification');

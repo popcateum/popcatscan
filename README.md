@@ -85,6 +85,12 @@ The live profile starts an isolated compiler service for web verification. Opera
 
 The web verifier offers 97 official Solidity builds from 0.4.11 through 0.8.39, matching Etherscan's stable release list in descending order, including commit identifiers and alternate release builds. Nightly and prerelease builds are excluded. `backend/compiler/catalog.json` pins official solc-bin files and SHA-256 checksums; the compiler image installs them at build time and needs no runtime downloads. Rebuild the `compiler` service after updating the catalog. To exercise every advertised build locally, run `npm ci && python3 download.py && python3 -B test_compilers.py` from `backend/compiler`.
 
+Use the original Standard JSON metadata settings, including `settings.metadata.bytecodeHash: "none"` or `appendCBOR: false` when applicable. The verifier compares the entire runtime, including any compiler trailer, after filling only compiler-reported immutable slots. Without a metadata hash, multiple sources can produce the same bytecode.
+
+- **Exact Match** also checks the complete input of the indexed direct deployment. If the constructor takes arguments, enter the ABI-encoded hex in the form, the API’s `constructorArguments` field or the CLI’s `--constructor-args` option. Supplied arguments must match.
+- **Runtime Match** covers the deployed runtime alone. This includes internal creations, unavailable deployment transactions and omitted required constructor arguments. Resubmit to upgrade to Exact Match.
+- **Similar Match** links an unverified address to an Exact Match with identical creation code, excluding constructor arguments. It does not certify the address or import the reference ABI.
+
 Successful direct deployments show the receipt-indexed contract address in address, block and transaction lists, the home feed, and the transaction detail's **To** field (`[ CA Created ]`, linked and copyable). Indexed ERC-20, ERC-721 and ERC-1155 metadata adds the token or collection name and symbol; either field works on its own, with the address as the fallback when both are missing. Failed creations and receipts awaiting indexing do not display a guessed contract address.
 
 For an existing index that predates ABI storage, run `docker compose --env-file .env.live.local exec -T api popcatscan backfill-contract-abis` to populate ABIs from previously verified source.

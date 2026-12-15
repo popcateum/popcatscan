@@ -40,6 +40,10 @@ pub fn router() -> Router<Config> {
         .route("/api/blockchain/verified", get(verified_list))
         .route("/api/blockchain/verified/{address}", get(verified_detail))
         .route(
+            "/api/blockchain/verified/{address}/similar",
+            get(similar_deployment),
+        )
+        .route(
             "/api/contract/{address}/implementation",
             get(proxy::implementation),
         )
@@ -377,7 +381,7 @@ struct VerifiedQuery {
 }
 
 const VERIFIED_CANONICAL: &str = "FROM live_verified_contracts v JOIN blocks b ON (b.number, b.hash) = (v.block_number, v.block_hash)";
-const VERIFIED_FIELDS: &str = "jsonb_build_object('address',address,'blockIndexed',true,'name',name,'compiler',compiler,'verifiedAt',extract(epoch FROM verified_at)::bigint,'blockNumber',block_number,'blockHash',block_hash,'codeHash',code_hash,'sourcePath',source_path,'matchType',CASE WHEN immutable_values='{}'::jsonb THEN 'Exact runtime' ELSE 'Runtime with constructor immutables' END)";
+const VERIFIED_FIELDS: &str = "jsonb_build_object('address',address,'blockIndexed',true,'name',name,'compiler',compiler,'verifiedAt',extract(epoch FROM verified_at)::bigint,'blockNumber',block_number,'blockHash',block_hash,'codeHash',code_hash,'sourcePath',source_path,'matchType',CASE WHEN creation_tx_hash IS NULL THEN 'Runtime Match' ELSE 'Exact Match' END)";
 
 pub(crate) async fn is_verified_contract(
     db: &mut sqlx::PgConnection,
@@ -421,6 +425,38 @@ async fn verified_list(
     ))
 }
 
+// A source reference only. Never expose another deployment's ABI or mark the
+// requested address verified based on its creation code alone.
+async fn similar_deployment(
+    State(cfg): State<Config>,
+    Path(raw): Path<String>,
+) -> Result<Json<Value>> {
+    let address = normalize_hex(&raw, 40)?;
+    let record = sqlx::query_scalar::<_, Value>(&format!(
+        "WITH deployment AS (
+            SELECT t.input FROM more_contract_creations c JOIN transactions t ON t.hash=c.tx_hash
+            WHERE c.address=$1 AND c.block_number=t.block_number AND t.to_address IS NULL AND t.status
+            ORDER BY c.block_number DESC,t.transaction_index DESC LIMIT 1
+         )
+         SELECT jsonb_build_object('matchType','Similar Match','address',v.address,'name',v.name)
+         {VERIFIED_CANONICAL}
+         JOIN transactions original ON original.hash=v.creation_tx_hash
+         CROSS JOIN deployment d
+         WHERE v.address<>$1 AND v.creation_tx_hash IS NOT NULL
+           AND (v.creation_prefix=left(d.input,66) OR length(v.creation_prefix)<66)
+           AND CASE WHEN v.constructor_arguments='0x' THEN d.input=original.input
+                    ELSE starts_with(d.input, left(original.input, 2-length(v.constructor_arguments)))
+                      AND length(d.input)>length(original.input)-length(v.constructor_arguments)+2
+                      AND (length(d.input)-length(original.input)) % 64=0
+               END
+         ORDER BY v.verified_at, v.address LIMIT 1"
+    ))
+    .bind(address)
+    .fetch_optional(&cfg.db)
+    .await?;
+    Ok(Json(record.unwrap_or(Value::Null)))
+}
+
 #[derive(Deserialize)]
 struct VerifiedDetailQuery {
     #[serde(default)]
@@ -436,7 +472,7 @@ async fn verified_detail(
     let detail = if query.summary {
         ""
     } else {
-        " || jsonb_build_object('sources',sources,'settings',compiler_input->'settings','immutableValues',immutable_values,'abi',v.abi)"
+        " || jsonb_build_object('sources',sources,'settings',compiler_input->'settings','immutableValues',immutable_values,'abi',v.abi,'creationTxHash',creation_tx_hash,'constructorArguments',constructor_arguments)"
     };
     let record = sqlx::query_scalar(&format!(
         "SELECT {VERIFIED_FIELDS}{detail} {VERIFIED_CANONICAL} WHERE v.address=$1"

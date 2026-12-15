@@ -24,6 +24,8 @@ export interface VerifiedContract {
   codeHash: string;
   sourcePath: string;
   matchType: string;
+  creationTxHash?: string | null;
+  constructorArguments?: string | null;
   settings: Record<string, unknown>;
   immutableValues: unknown;
   sources: Record<string, string>;
@@ -250,6 +252,7 @@ export const views = {
     columns: [
       column('address', 'Contract Address', 'address'),
       column('name', 'Contract Name', 'verified'),
+      column('matchType', 'Match Type'),
       column('compiler', 'Compiler'),
       column('verifiedAt', 'Verified', 'timestamp'),
       column('blockNumber', 'Verification Block', 'block'),

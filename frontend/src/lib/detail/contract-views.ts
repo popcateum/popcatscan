@@ -21,7 +21,14 @@ export interface ContractInterface {
   abi: unknown[];
 }
 
+export interface SimilarDeployment {
+  address: string;
+  name: string;
+  matchType: 'Similar Match';
+}
+
 export interface ContractWorkspaceData {
+  similar?: SimilarDeployment | null;
   verifiedName: string | null;
   contract: VerifiedContract | null;
   implementation: Implementation | null;

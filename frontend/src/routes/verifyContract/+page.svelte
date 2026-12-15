@@ -90,7 +90,11 @@
       {#if mode === 'json'}
         <label>
           Standard JSON input file <input type="file" name="file" accept=".json,application/json" />
-          <small>Up to 4 MiB. Include source contents for the contract and its imports.</small>
+          <small>
+            Include all source contents and original settings (up to 4 MiB). For deployments without
+            a metadata hash, preserve <code>settings.metadata.bytecodeHash = "none"</code> or
+            <code>appendCBOR = false</code> as deployed.
+          </small>
         </label>
         <details>
           <summary>Paste JSON instead</summary>
@@ -182,6 +186,21 @@
             </div>{/if}
         {/if}
       {/if}
+      <label>
+        Constructor arguments (optional)
+        <textarea
+          name="constructorArguments"
+          rows="2"
+          value={form?.constructorArguments ?? ''}
+          placeholder="0x…"
+          spellcheck="false"
+        ></textarea>
+        <small>
+          For an Exact Match, enter ABI-encoded hex if the constructor takes arguments.
+          Leave blank for constructors without arguments or to check the runtime alone.
+          Supplied arguments must match an indexed deployment transaction.
+        </small>
+      </label>
       {#if form?.message}<p role="alert" class="verify-note">{form.message}</p>{/if}
       <button
         class="verify-button"

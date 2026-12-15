@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
 
-from verify import compile_target, require, runtime_match
+from verify import compile_target, creation_candidate, require, runtime_match
 
 CATALOG = json.loads(Path(__file__).with_name("catalog.json").read_text())
 VERSIONS = [build["version"] for build in CATALOG["builds"]]
@@ -70,9 +70,11 @@ class Handler(BaseHTTPRequestHandler):
             code = data["runtime"]
             require(isinstance(code, str) and re.fullmatch(r"0x(?:[a-fA-F0-9]{2})+", code),
                     "Empty or invalid deployed runtime")
-            immutable = runtime_match(bytes.fromhex(code[2:]), artifact["evm"]["deployedBytecode"])
+            immutable = runtime_match(bytes.fromhex(code[2:]), artifact["evm"]["deployedBytecode"],
+                                      data["input"]["settings"].get("metadata"))
+            creation, arguments = creation_candidate(artifact, abi, data.get("constructorArguments"))
             return self.send_json(200, {"version": version, "sourcePaths": list(sources), "immutable": immutable,
-                                        "abi": abi})
+                                        "abi": abi, "creation": creation, "arguments": arguments})
         except subprocess.TimeoutExpired:
             self.send_json(422, {"error": "Compilation exceeded its time limit"})
         except ValueError as exc:

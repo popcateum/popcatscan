@@ -19,7 +19,8 @@ export const actions: Actions = {
     const compiler = String(form.get('compiler') ?? '');
     const contract = String(form.get('contract') ?? '').trim();
     const mode = String(form.get('mode') ?? 'json');
-    const fields = { address, compiler, contract, mode };
+    const constructorArguments = String(form.get('constructorArguments') ?? '').trim();
+    const fields = { address, compiler, contract, mode, constructorArguments };
     if (!/^0x[a-fA-F0-9]{40}$/.test(address) || !contract || !compiler) {
       return fail(400, {
         ...fields,
@@ -38,7 +39,7 @@ export const actions: Actions = {
       const result = await fetch(API_BASE_URL.replace(/\/$/, '') + '/verification', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ address, compiler, contract, input }),
+        body: JSON.stringify({ address, compiler, contract, input, constructorArguments }),
         signal: AbortSignal.timeout(8000),
       });
       const data = await result.json().catch(() => null);

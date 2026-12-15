@@ -93,11 +93,13 @@ async fn compilers(State(cfg): State<Config>) -> WebResult {
 }
 
 #[derive(Serialize, Deserialize, FromRow)]
+#[serde(rename_all = "camelCase")]
 struct Submission {
     address: String,
     compiler: String,
     contract: String,
     input: Value,
+    constructor_arguments: Option<String>,
 }
 
 async fn submit(State(cfg): State<Config>, Json(mut s): Json<Submission>) -> WebResult {
@@ -126,6 +128,16 @@ async fn submit(State(cfg): State<Config>, Json(mut s): Json<Submission>) -> Web
         return Err(bad(
             "Supply Solidity Standard JSON with inline source content, including the selected contract",
         ));
+    }
+    if let Some(args) = &s.constructor_arguments {
+        let raw = args.strip_prefix("0x").unwrap_or(args);
+        if !raw.len().is_multiple_of(64) || !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(bad(
+                "Expected ABI-encoded constructor arguments in hexadecimal",
+            ));
+        }
+        s.constructor_arguments =
+            (!raw.is_empty()).then(|| format!("0x{}", raw.to_ascii_lowercase()));
     }
     let bytes = serde_json::to_vec(&s).map_err(|_| bad("Invalid source input"))?;
     if bytes.len() > MAX_INPUT {
@@ -166,14 +178,15 @@ async fn submit(State(cfg): State<Config>, Json(mut s): Json<Submission>) -> Web
         ));
     }
     let id: String = sqlx::query_scalar(
-        "INSERT INTO contract_verification_jobs(address,compiler,target,compiler_input,fingerprint)
-        VALUES($1,$2,$3,$4,$5) RETURNING id::text",
+        "INSERT INTO contract_verification_jobs(address,compiler,target,compiler_input,fingerprint,constructor_arguments)
+        VALUES($1,$2,$3,$4,$5,$6) RETURNING id::text",
     )
     .bind(s.address)
     .bind(s.compiler)
     .bind(s.contract)
     .bind(s.input)
     .bind(fingerprint)
+    .bind(s.constructor_arguments)
     .fetch_one(&mut *db)
     .await
     .map_err(db_error)?;
@@ -196,7 +209,9 @@ async fn status(State(cfg): State<Config>, Path(id): Path<String>) -> WebResult 
     }
     let row = sqlx::query_scalar(&format!("SELECT jsonb_build_object('address',j.address,'contract',j.target,'compiler',j.compiler,
       'status',CASE WHEN j.status='verified' AND NOT EXISTS(SELECT 1 {VERIFIED_CANONICAL} WHERE v.address=j.address AND v.code_hash=j.code_hash)
-      THEN 'superseded' ELSE j.status END, 'message',j.message)
+      THEN 'superseded' ELSE j.status END, 'message',j.message,
+      'matchType',CASE WHEN j.status='verified' THEN
+          CASE WHEN j.exact_match THEN 'Exact Match' ELSE 'Runtime Match' END END)
       FROM contract_verification_jobs j WHERE j.id=$1::text::uuid"))
         .bind(id).fetch_optional(&cfg.db).await.map_err(db_error)?.ok_or_else(missing)?;
     Ok(Json(row))
@@ -217,6 +232,8 @@ struct Match {
     source_paths: Vec<String>,
     immutable: Value,
     abi: Vec<Value>,
+    creation: Option<String>,
+    arguments: Option<String>,
 }
 
 #[derive(FromRow)]
@@ -270,7 +287,7 @@ async fn verify(
     let node = NODE.as_ref().context("RPC is unavailable")?;
     let (_, code) = deployed(cfg, node, &submission.address).await?;
     let response = HTTP.post(format!("{url}/verify"))
-        .json(&json!({"runtime":code,"compiler":submission.compiler,"contract":submission.contract,"input":submission.input}))
+        .json(&json!({"runtime":code,"compiler":submission.compiler,"contract":submission.contract,"input":submission.input, "constructorArguments":submission.constructor_arguments}))
         .send().await.context("Compiler service did not respond")?;
     if !response.status().is_success() {
         let message = response
@@ -330,6 +347,7 @@ async fn process(cfg: &Config, url: &str, job: Job) -> anyhow::Result<()> {
         return Ok(());
     }
     let mut code_hash = None;
+    let mut exact_match = false;
     let mut message = None;
     match outcome {
         Err(err) => message = Some(err.to_string().chars().take(1500).collect::<String>()),
@@ -356,27 +374,53 @@ async fn process(cfg: &Config, url: &str, job: Job) -> anyhow::Result<()> {
                     .bind(&anchor.hash)
                     .fetch_one(&mut *db)
                     .await?;
-            if canonical {
-                sqlx::query("INSERT INTO live_verified_contracts(address,name,compiler,block_number,block_hash,code_hash,
-                    source_path,sources,compiler_input,immutable_values,abi) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+            let creation_tx: Option<String> =
+                sqlx::query_scalar("SELECT public.match_contract_creation($1,$2,$3,$4)")
+                    .bind(&submission.address)
+                    .bind(anchor.number)
+                    .bind(&matched.creation)
+                    .bind(&matched.arguments)
+                    .fetch_one(&mut *db)
+                    .await?;
+            if !canonical {
+                message =
+                    Some("The verification block was reorganized. Resubmit to retry.".to_owned());
+            } else if submission.constructor_arguments.is_some() && creation_tx.is_none() {
+                message = Some("No indexed direct deployment matches the creation code and supplied constructor arguments.".to_owned());
+            } else {
+                let arguments = creation_tx.as_ref().and(matched.arguments);
+                let creation = creation_tx.as_ref().and(matched.creation);
+                let saved = sqlx::query("INSERT INTO live_verified_contracts(address,name,compiler,block_number,block_hash,code_hash,
+                    source_path,sources,compiler_input,immutable_values,abi,creation_tx_hash,constructor_arguments,creation_prefix)
+                    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,left($14,66))
                     ON CONFLICT(address) DO UPDATE SET name=EXCLUDED.name,compiler=EXCLUDED.compiler,verified_at=now(),
                     block_number=EXCLUDED.block_number,block_hash=EXCLUDED.block_hash,code_hash=EXCLUDED.code_hash,
                     source_path=EXCLUDED.source_path,sources=EXCLUDED.sources,compiler_input=EXCLUDED.compiler_input,
-                    immutable_values=EXCLUDED.immutable_values,abi=EXCLUDED.abi")
+                    immutable_values=EXCLUDED.immutable_values,abi=EXCLUDED.abi,
+                    creation_tx_hash=EXCLUDED.creation_tx_hash,constructor_arguments=EXCLUDED.constructor_arguments,
+                    creation_prefix=EXCLUDED.creation_prefix
+                    WHERE live_verified_contracts.code_hash <> EXCLUDED.code_hash
+                       OR (live_verified_contracts.creation_tx_hash IS NULL AND EXCLUDED.creation_tx_hash IS NOT NULL)
+                       OR NOT EXISTS (SELECT FROM blocks WHERE hash=live_verified_contracts.block_hash
+                                      AND number=live_verified_contracts.block_number)")
                     .bind(&submission.address).bind(name).bind(matched.version).bind(anchor.number).bind(anchor.hash)
                     .bind(&digest).bind(path).bind(Value::Object(sources)).bind(submission.input).bind(matched.immutable)
-                    .bind(Value::Array(matched.abi))
-                    .execute(&mut *db).await?;
-                code_hash = Some(digest);
-            } else {
-                message =
-                    Some("The verification block was reorganized. Resubmit to retry.".to_owned());
+                    .bind(Value::Array(matched.abi)).bind(&creation_tx).bind(arguments).bind(creation)
+                    .execute(&mut *db).await?.rows_affected();
+                if saved == 1 {
+                    code_hash = Some(digest);
+                    exact_match = creation_tx.is_some();
+                } else {
+                    message = Some(
+                        "This runtime already has an equal or stronger verification.".to_owned(),
+                    );
+                }
             }
         }
     }
     sqlx::query(
-        "UPDATE contract_verification_jobs SET status=$2, message=$3, code_hash=$4,
-      compiler_input=NULL,lease=NULL,updated_at=now() WHERE id=$1::text::uuid",
+        "UPDATE contract_verification_jobs SET status=$2, message=$3, code_hash=$4, exact_match=$5,
+      compiler_input=NULL,constructor_arguments=NULL,lease=NULL,updated_at=now() WHERE id=$1::text::uuid",
     )
     .bind(job.id)
     .bind(if code_hash.is_some() {
@@ -386,6 +430,7 @@ async fn process(cfg: &Config, url: &str, job: Job) -> anyhow::Result<()> {
     })
     .bind(message)
     .bind(code_hash)
+    .bind(exact_match)
     .execute(&mut *db)
     .await?;
     db.commit().await?;
@@ -396,7 +441,7 @@ async fn next(pool: &PgPool) -> anyhow::Result<Option<Job>> {
     Ok(sqlx::query_as("UPDATE contract_verification_jobs SET status='running',updated_at=now(),lease=gen_random_uuid()
        WHERE id=(SELECT id FROM contract_verification_jobs WHERE status='queued' OR (status='running' AND updated_at < now()-interval '3 minutes')
        ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1)
-       RETURNING id::text,lease::text,address,compiler,target AS contract,compiler_input AS input").fetch_optional(pool).await?)
+       RETURNING id::text,lease::text,address,compiler,target AS contract,compiler_input AS input,constructor_arguments").fetch_optional(pool).await?)
 }
 
 /// Restore only missing ABIs. A failed or concurrent verification must not replace
@@ -409,7 +454,7 @@ pub(crate) async fn backfill_abis(cfg: &Config) -> anyhow::Result<()> {
         // Read a single full compiler input at a time; the registry can be large.
         let record: Option<Submission> = sqlx::query_as(&format!(
             "SELECT v.address, split_part(v.compiler,'+',1) AS compiler,
-                    v.source_path || ':' || v.name AS contract, v.compiler_input AS input
+                    v.source_path || ':' || v.name AS contract, v.compiler_input AS input, NULL::text AS constructor_arguments
              {VERIFIED_CANONICAL} WHERE v.address>$1 AND v.abi IS NULL
              ORDER BY v.address LIMIT 1"
         ))
