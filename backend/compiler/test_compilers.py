@@ -34,6 +34,23 @@ class CompilerTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     runtime_match(bytes([code[0] ^ 1]) + code[1:], runtime)
 
+    def test_large_standard_json_matches_small_input(self):
+        # The public verifier accepts inline sources up to 4 MiB. Exercise
+        # solc-js with an input larger than the Seaport navigator sources.
+        source = {
+            "language": "Solidity",
+            "sources": {"Large.sol": {"content": "pragma solidity 0.8.24; contract Large { function answer() public pure returns (uint) { return 42; } }"}},
+            "settings": {"metadata": {"bytecodeHash": "none"}},
+        }
+        def build(data):
+            return compile_target(data, "Large.sol", "Large", "0.8.24", compiler)
+        _, small, _, expected_abi = build(copy.deepcopy(source))
+        source["sources"]["Large.sol"]["content"] += "\n// " + "x" * (1536 * 1024) + " 한글"
+        _, large, sources, abi = build(source)
+        self.assertEqual(sources["Large.sol"], source["sources"]["Large.sol"]["content"])
+        self.assertEqual(abi, expected_abi)
+        self.assertEqual(large["evm"], small["evm"])
+
     def test_metadata_free_deployments(self):
         for version, metadata in (("0.7.6", {"bytecodeHash": "none"}),
                                   ("0.8.30", {"bytecodeHash": "none", "appendCBOR": False})):
