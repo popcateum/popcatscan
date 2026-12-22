@@ -1,0 +1,292 @@
+@font-face {
+  font-family: 'Karmatic Arcade';
+  src: url('/fonts/ka1.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PC Senior';
+  src: url('/fonts/pcsenior.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: Kongtext;
+  src: url('/fonts/kongtext.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root[data-design='popcateum'] {
+  /* Popcateum desktop palette. Keep the data and controls legible in each theme. */
+  --cobalt: #0000aa;
+  --titlebar: #241d80;
+  --mint: #c4f4bd;
+  --pink: #edbdf4;
+  --butter: #fff1a9;
+  --navy: #1e1940;
+  --desktop: #cccbcf;
+  --ink: var(--navy);
+  --muted: #514b63;
+  --paper: #e5e3e9;
+  --panel: #f8f7f5;
+  --tint: #e7e5ed;
+  --line: #bdb9c9;
+  --blue: var(--cobalt);
+  --primary: var(--titlebar);
+  --accent-tint: #e0dcff;
+  --green: #096345;
+  --red: #a02c46;
+  --edge-light: #f7f6f2;
+  --edge-dark: #747181;
+  --edge-mid: #9a96a1;
+  --edge: var(--edge-light) var(--edge-dark) var(--edge-dark) var(--edge-light);
+  --inset-edge: var(--edge-dark) var(--edge-light) var(--edge-light) var(--edge-dark);
+  --shade: #181534;
+  --shadow: inset -1px -1px var(--edge-mid), 4px 4px var(--shade);
+  --key-shadow: inset -1px -1px var(--edge-mid), 2px 2px var(--shade);
+  --control-radius: 0;
+  --popup-shadow: var(--shadow);
+  --chart-color: var(--blue);
+  --button-color: var(--primary);
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --pixel: 'PC Senior', var(--mono);
+  --arcade: 'Karmatic Arcade', var(--pixel);
+  --brand: Kongtext, var(--pixel);
+  --dot-grid: radial-gradient(#7372f459 0.75px, transparent 1px) 0 0 / 7px 7px;
+  font-family: var(--mono);
+  font-synthesis: none;
+  color-scheme: light;
+  accent-color: var(--primary);
+  scroll-padding-top: 4rem;
+}
+:root[data-design='popcateum'][data-theme='dim'],
+:root[data-design='popcateum'][data-theme='dark'] {
+  --cobalt: #181550;
+  --titlebar: #31277d;
+  --desktop: #454160;
+  --paper: #26233c;
+  --panel: #302d49;
+  --tint: #3c3859;
+  --ink: #f5f1ff;
+  --muted: #c9c5df;
+  --line: #635e7b;
+  --blue: #a4eafc;
+  --accent-tint: #4b4470;
+  --primary: #5142ac;
+  --green: #9deec4;
+  --red: #ffacb9;
+  --edge-light: #817b9a;
+  --edge-dark: #141226;
+  --edge-mid: #27233c;
+  --shade: #0c0a1d;
+  color-scheme: dark;
+}
+:root[data-design='popcateum'][data-theme='dark'] {
+  --cobalt: #09082f;
+  --desktop: #2a283b;
+  --paper: #12111d;
+  --panel: #1b1930;
+  --tint: #272439;
+  --line: #4a465e;
+  --muted: #bcb6d2;
+  --edge-light: #555168;
+  --edge-dark: #080613;
+  --edge-mid: #1a182c;
+  --shade: #05040b;
+}
+:where([data-design='popcateum']) {
+  body {
+    background: var(--cobalt);
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    border-radius: 0;
+  }
+  @media (forced-colors: none) {
+    select:not([multiple]):is(:not([size]), [size='1']) {
+      appearance: none;
+      padding-right: 32px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 3h10v2H9v2H7v2H5V7H3V5H1z' fill='%23807b91'/%3E%3C/svg%3E");
+      background-position: right 10px center;
+      background-size: 12px 12px;
+      background-repeat: no-repeat;
+    }
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  :focus-visible {
+    outline: 3px dashed #ff8b2b;
+    outline-offset: 3px;
+  }
+  .container {
+    width: calc(100% - 3rem);
+    max-width: 80rem;
+  }
+  .bevel,
+  .window,
+  .panel,
+  .explorer-card,
+  .more-card,
+  .x-panel,
+  .adm-card,
+  .adm-side,
+  .settings-box {
+    color: var(--ink);
+    border: 2px solid;
+    border-color: var(--edge);
+    background: var(--desktop);
+    box-shadow: var(--shadow);
+  }
+  .panel,
+  .explorer-card,
+  .more-card,
+  .x-panel,
+  .adm-card,
+  .adm-side,
+  .settings-box {
+    background: var(--panel);
+    min-width: 0;
+  }
+  .window {
+    min-width: 0;
+    padding: 4px;
+    box-shadow: inset -1px -1px var(--edge-mid), 6px 6px var(--shade);
+  }
+  .bevel {
+    box-shadow: var(--key-shadow);
+  }
+  .bevel:hover:not(:disabled) {
+    filter: brightness(1.07);
+  }
+  .bevel:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    border-color: var(--inset-edge);
+    box-shadow: 1px 1px var(--shade);
+  }
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 2.4rem;
+    padding: 0.36rem 0.7rem;
+    background: var(--titlebar);
+    color: #fff;
+    font: 0.875rem/1.45 var(--pixel);
+  }
+  .titlebar h2 {
+    font: inherit;
+  }
+  .titlebar > [aria-hidden='true'] {
+    color: var(--butter);
+  }
+
+  .explorer-heading,
+  .more-page-heading,
+  .resources .heading.ruled {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.6rem 0.9rem;
+    margin-bottom: 1.25rem;
+    background: var(--titlebar);
+    color: white;
+  }
+  .explorer-heading h1,
+  .more-page-heading h1,
+  .resources .heading.ruled h1 {
+    font: clamp(0.9rem, 1.45vw, 1.1rem)/1.55 var(--pixel);
+    letter-spacing: normal;
+    min-width: 0;
+  }
+  .explorer-heading h1 span,
+  .more-page-heading > span,
+  .resources .heading.ruled .sub,
+  .resources .heading.ruled .crumb {
+    color: var(--butter);
+    font: 0.94rem/1.5 var(--mono);
+  }
+  .resources .heading.ruled .crumb a {
+    color: var(--mint);
+  }
+  .workspace :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']),
+    textarea,
+    select
+  ):not(.search *) {
+    border: 2px solid;
+    border-color: var(--inset-edge);
+    background-color: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .workspace :is(
+    .more-button, .verify-button, .settings-save, .settings-secondary,
+    .adm-button, .adm-primary, .x-btn, .x-link, .tools-trigger
+  ),
+  .workspace .asset-filters button,
+  .workspace .catalog-search button {
+    border: 2px solid;
+    border-color: var(--edge);
+    box-shadow: var(--key-shadow);
+  }
+  .workspace :is(.more-button:not(.secondary), .verify-button, .settings-save, .adm-primary, .x-btn.primary),
+  .workspace .asset-filters button,
+  .workspace .catalog-search button {
+    color: var(--navy);
+    background: var(--mint);
+  }
+  .workspace :is(.more-button, .verify-button, .adm-primary, .x-btn, .settings-save):enabled:hover {
+    filter: brightness(1.05);
+  }
+  .workspace :is(.more-button, .verify-button, .adm-primary, .x-btn, .settings-save):enabled:active {
+    border-color: var(--inset-edge);
+    box-shadow: none;
+  }
+  .workspace table th {
+    background: var(--desktop);
+    color: var(--ink);
+    font-weight: bold;
+    border-bottom: 1px solid var(--edge-dark);
+  }
+  .workspace tbody tr:hover {
+    background: var(--accent-tint);
+  }
+  .workspace :is(.explorer-card-heading, .tool-title, .x-head h2, .adm-card h2, .settings-box h2) {
+    font: 0.87rem/1.55 var(--pixel);
+    overflow-wrap: anywhere;
+  }
+  .ridges {
+    flex: 1;
+    min-width: 0;
+    height: 0.75rem;
+    background: repeating-linear-gradient(to bottom, #aca6de 0 1px, transparent 1px 3px);
+  }
+  .spark {
+    display: inline-block;
+    flex: none;
+    aspect-ratio: 1;
+    clip-path: polygon(44% 0,56% 0,56% 25%,66% 25%,66% 34%,75% 34%,75% 44%,100% 44%,100% 56%,75% 56%,75% 66%,66% 66%,66% 75%,56% 75%,56% 100%,44% 100%,44% 75%,34% 75%,34% 66%,25% 66%,25% 56%,0 56%,0 44%,25% 44%,25% 34%,34% 34%,34% 25%,44% 25%);
+  }
+  h1 {
+    font-family: var(--pixel);
+    overflow-wrap: anywhere;
+  }
+  &::selection,
+  ::selection {
+    background: var(--pink);
+    color: var(--navy);
+  }
+  @media (max-width: 767px) {
+    .container {
+      width: calc(100% - 2rem);
+    }
+    .titlebar {
+      font-size: 0.75rem;
+      gap: 0.45rem;
+    }
+    .window {
+      box-shadow: inset -1px -1px var(--edge-mid), 4px 4px var(--shade);
+    }
+  }
+}

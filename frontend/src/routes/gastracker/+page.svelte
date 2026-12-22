@@ -17,7 +17,7 @@
     quote = $derived(gas.quote);
   const speeds = [
     { name: 'Standard', color: '#00a186', icon: Fuel },
-    { name: 'Fast', color: '#0784c3', icon: Gauge },
+    { name: 'Fast', color: 'var(--chart-color, #0784c3)', icon: Gauge },
     { name: 'Rapid', color: '#db4660', icon: Zap },
   ];
   const history = $derived(

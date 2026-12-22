@@ -19,7 +19,7 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.18rem 0.4rem;
-  border-radius: 0.35rem;
+  border-radius: var(--control-radius, 0.35rem);
   background: var(--tint);
   border: 1px solid var(--line);
   color: var(--muted);
@@ -37,7 +37,7 @@
   justify-content: center;
   width: 1.6rem;
   height: 1.4rem;
-  border-radius: 0.3rem;
+  border-radius: var(--control-radius, 0.3rem);
   background: var(--tint);
   border: 1px solid var(--line);
   color: var(--muted);

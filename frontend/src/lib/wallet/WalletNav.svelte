@@ -104,7 +104,7 @@
     color: var(--green);
   }
   a[aria-current='page'] .check {
-    color: white;
+    color: inherit;
   }
   .bar {
     display: flex;
@@ -126,7 +126,7 @@
     display: inline-block;
     white-space: nowrap;
     padding: 6px 9px;
-    border-radius: 6px;
+    border-radius: var(--control-radius, 6px);
     color: var(--muted);
     background: var(--tint);
   }
@@ -152,7 +152,7 @@
     color: var(--ink);
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--control-radius, 6px);
     cursor: pointer;
     padding: 6px 9px;
   }
@@ -171,14 +171,14 @@
     background: var(--panel);
     padding: 5px;
     border: 1px solid var(--line);
-    border-radius: 8px;
-    box-shadow: 0 5px 15px #10172215;
+    border-radius: var(--control-radius, 8px);
+    box-shadow: var(--popup-shadow, 0 5px 15px #10172215);
   }
   .menu a {
     display: block;
     padding: 6px 8px;
     color: var(--ink);
-    border-radius: 4px;
+    border-radius: var(--control-radius, 4px);
   }
   .menu a:hover {
     color: var(--blue);
@@ -209,6 +209,25 @@
     }
     nav a {
       scroll-margin-inline: 4px;
+    }
+  }
+  :global(:where([data-design='popcateum'])) {
+    nav a,
+    summary {
+      border: 2px solid;
+      border-color: var(--edge);
+    }
+    nav a {
+      color: var(--ink);
+      background: var(--desktop);
+    }
+    nav a[aria-current='page'] {
+      color: var(--navy);
+      background: var(--mint);
+      box-shadow: 2px 2px var(--shade);
+    }
+    summary {
+      box-shadow: var(--key-shadow);
     }
   }
 </style>

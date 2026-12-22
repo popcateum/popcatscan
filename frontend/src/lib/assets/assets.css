@@ -37,7 +37,7 @@
   background-color: var(--panel);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 0.45rem;
+  border-radius: var(--control-radius, 0.45rem);
   padding: 0.48rem 0.65rem;
   height: 2.35rem;
   min-width: 0;
@@ -47,7 +47,7 @@
 }
 .asset-filters button,
 .asset-secondary {
-  border-radius: 0.45rem;
+  border-radius: var(--control-radius, 0.45rem);
   padding: 0.48rem 0.9rem;
   min-height: 2.35rem;
   font-size: 0.82rem;

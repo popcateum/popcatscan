@@ -349,7 +349,7 @@
     width: 100%;
     padding: 0.65rem 0.75rem;
     border: 1px solid var(--line);
-    border-radius: 0.5rem;
+    border-radius: var(--control-radius, 0.5rem);
     font: inherit;
     background: var(--panel);
     color: var(--ink);
@@ -389,7 +389,7 @@
   }
   .logo-preview img {
     border: 1px solid var(--line);
-    border-radius: 0.4rem;
+    border-radius: var(--control-radius, 0.4rem);
     background: var(--panel);
   }
   .logo-preview small {
@@ -407,7 +407,7 @@
     background: var(--panel);
     color: var(--ink);
     border: 1px solid var(--line);
-    border-radius: 0.5rem;
+    border-radius: var(--control-radius, 0.5rem);
     padding: 0.6rem 0.9rem;
     cursor: pointer;
   }
@@ -446,5 +446,13 @@
   dd {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+  :global(:where([data-design='popcateum'])) {
+    summary {
+      color: var(--blue);
+    }
+    .error {
+      color: var(--red);
+    }
   }
 </style>

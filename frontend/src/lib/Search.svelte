@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { popcateum } from './design.ts';
+  import PixelIcon from './PixelIcon.svelte';
   import { onMount, tick } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -127,7 +129,10 @@
   }}
 >
   <form action="/search" method="GET" class="search" role="search">
-    {#if compact}<SearchIcon class="magnifier" size={16} aria-hidden="true" />{:else}
+    {#if compact}
+      {#if popcateum}<PixelIcon name="search" size={18} />
+      {:else}<SearchIcon class="magnifier" size={16} aria-hidden="true" />{/if}
+    {:else}
       <select name="type" aria-label="Search category" bind:value={category}>
         <option value="all">All Filters</option><option value="address">Addresses</option><option
           value="tx"
@@ -155,7 +160,9 @@
       maxlength="100"
       spellcheck="false"
       autocomplete="off"
-      placeholder="Search by Address / Txn Hash / Block / Token"
+      placeholder={popcateum
+        ? (compact ? 'Search explorer' : 'Address, hash, block, token')
+        : 'Search by Address / Txn Hash / Block / Token'}
     />
     {#if term}<button
         class="clear"
@@ -172,12 +179,12 @@
       <button class="enter" type="submit" title="Search explorer" aria-label="Search explorer">
         <kbd>{focused ? '↵' : '/'}</kbd>
       </button>
-    {:else}<button class="submit" type="submit" aria-label="Search explorer">
-        <SearchIcon size={16} />
+    {:else}<button class="submit bevel" type="submit" aria-label="Search explorer">
+        {#if popcateum}<PixelIcon name="search" size={23} />{:else}<SearchIcon size={16} />{/if}
       </button>{/if}
   </form>
   {#if expanded}
-    <ul class="suggestions" role="listbox" {id} aria-label="Search suggestions">
+    <ul class="suggestions window" role="listbox" {id} aria-label="Search suggestions">
       {#each results as result, i (result.href)}
         <li role="option" id={id + '-' + i} aria-selected={selected === i}>
           <a href={result.href} tabindex="-1" onpointerdown={(e) => e.preventDefault()}>
@@ -203,22 +210,12 @@
     gap: 5px;
     padding: 5px;
     background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    height: 46px;
-  }
-  .search:focus-within {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgb(7 132 195 / 12%);
   }
   select {
     flex: none;
     border: 0;
-    border-right: 1px solid var(--line);
     color: var(--ink);
     background-color: var(--panel);
-    padding: 2px 10px;
-    font-weight: 500;
     font-size: 0.875rem;
   }
   input {
@@ -228,82 +225,41 @@
     outline: 0;
     background: transparent;
     color: var(--ink);
-    padding: 5px 0.4rem;
-    font-size: 0.9375rem;
-  }
-  input:focus-visible {
-    outline: 0;
   }
   input::placeholder {
     color: var(--muted);
   }
   button {
-    background: transparent;
-    color: var(--muted);
-    border: 0;
     display: grid;
     place-items: center;
   }
   .submit {
-    border-radius: 6px;
-    width: 39px;
     align-self: stretch;
-    background: var(--primary);
-    color: #fff;
-  }
-  .submit:hover {
-    filter: brightness(0.92);
   }
   .compact .search {
-    height: 38px;
-    background: var(--tint);
     padding: 4px 9px 4px 12px;
-  }
-  .compact .search:focus-within {
-    background: var(--panel);
-  }
-  .compact :global(.magnifier) {
-    color: var(--muted);
-    flex: none;
   }
   .compact input {
     font-size: 0.875rem;
   }
-  .enter {
-    padding: 0;
-  }
   kbd {
-    font:
-      0.8rem ui-monospace,
-      monospace;
-    min-width: 19px;
-    border-radius: 4px;
     border: 1px solid var(--line);
-    background: var(--panel);
-    padding: 0 3px;
   }
   .suggestions {
     position: absolute;
     z-index: 70;
-    top: calc(100% + 3px);
     inset-inline: 0;
     margin: 0;
-    padding: 5px;
     list-style: none;
     max-height: 15rem;
     overflow-y: auto;
     background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    box-shadow: 0 6px 18px #1024371a;
   }
   .suggestions a {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 9px;
     font-size: 0.86rem;
-    border-radius: 5px;
     text-decoration: none;
     color: var(--ink);
   }
@@ -315,26 +271,195 @@
   }
   .suggestions small {
     font-size: 0.72rem;
-    color: var(--muted);
     white-space: nowrap;
   }
-  .suggestions li[aria-selected='true'] a,
-  .suggestions a:hover {
-    background: var(--tint);
-    color: var(--blue);
-  }
-  @media (max-width: 575px) {
-    select {
-      display: none;
-    }
+
+  :global(:where([data-design='classic'])) {
     .search {
-      gap: 1px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      height: 46px;
+    }
+    .search:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgb(7 132 195 / 12%);
+    }
+    select {
+      border-right: 1px solid var(--line);
+      padding: 2px 10px;
+      font-weight: 500;
+    }
+    input {
+      padding: 5px 0.4rem;
+      font-size: 0.9375rem;
+    }
+    input:focus-visible {
+      outline: 0;
+    }
+    button {
+      background: transparent;
+      color: var(--muted);
+      border: 0;
+    }
+    .submit {
+      border-radius: 6px;
+      width: 39px;
+      background: var(--primary);
+      color: #fff;
+    }
+    .submit:hover {
+      filter: brightness(0.92);
     }
     .compact .search {
-      padding-left: 8px;
+      height: 38px;
+      background: var(--tint);
     }
-    .compact input {
-      font-size: 0.8rem;
+    .compact .search:focus-within {
+      background: var(--panel);
+    }
+    .compact :global(.magnifier) {
+      color: var(--muted);
+      flex: none;
+    }
+    .enter {
+      padding: 0;
+    }
+    kbd {
+      font:
+        0.8rem ui-monospace,
+        monospace;
+      min-width: 19px;
+      border-radius: 4px;
+      background: var(--panel);
+      padding: 0 3px;
+    }
+    .suggestions {
+      top: calc(100% + 3px);
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 6px 18px #1024371a;
+    }
+    .suggestions a {
+      padding: 8px 9px;
+      border-radius: 5px;
+    }
+    .suggestions small {
+      color: var(--muted);
+    }
+    .suggestions li[aria-selected='true'] a,
+    .suggestions a:hover {
+      background: var(--tint);
+      color: var(--blue);
+    }
+    @media (max-width: 575px) {
+      select {
+        display: none;
+      }
+      .search {
+        gap: 1px;
+      }
+      .compact .search {
+        padding-left: 8px;
+      }
+      .compact input {
+        font-size: 0.8rem;
+      }
+    }
+  }
+
+  :global(:where([data-design='popcateum'])) {
+    .search-shell {
+      container-type: inline-size;
+    }
+    .search {
+      border: 3px solid;
+      border-color: var(--inset-edge);
+      height: 3.6rem;
+      box-shadow: 4px 4px var(--shade);
+    }
+    .search:focus-within {
+      outline: 2px solid #ff8b2b;
+      outline-offset: 2px;
+    }
+    select {
+      border-right: 1px dashed var(--edge-mid);
+      padding: 6px 10px;
+    }
+    input {
+      padding: 5px 0.5rem;
+      font-size: 0.96rem;
+      text-overflow: ellipsis;
+    }
+    input::placeholder {
+      opacity: 1;
+    }
+    .enter,
+    .clear {
+      background: transparent;
+      color: var(--muted);
+      border: 0;
+      padding: 0;
+    }
+    .submit {
+      flex: none;
+      width: 3.4rem;
+      margin: 0 2px 2px 0;
+      background: var(--mint);
+      color: var(--navy);
+    }
+    .compact .search {
+      height: 2.5rem;
+      border-width: 2px;
+      box-shadow: none;
+    }
+    kbd {
+      font: 0.8rem var(--mono);
+      min-width: 21px;
+      background: var(--tint);
+      padding: 1px 3px;
+    }
+    .suggestions {
+      top: calc(100% + 6px);
+    }
+    .suggestions a {
+      padding: 9px;
+    }
+    .suggestions li[aria-selected='true'] a,
+    .suggestions a:hover {
+      background: var(--titlebar);
+      color: white;
+    }
+    @container (max-width: 32rem) {
+      select {
+        font-size: 0.78rem;
+        max-width: 8rem;
+        padding-left: 4px;
+      }
+      .search {
+        height: 3.25rem;
+        gap: 3px;
+      }
+      .submit {
+        width: 2.7rem;
+      }
+      .compact .search {
+        padding-left: 8px;
+      }
+      input,
+      .compact input {
+        padding-inline: 4px;
+        font-size: 0.8rem;
+      }
+      input:focus,
+      .compact input:focus {
+        font-size: 1rem;
+      }
+    }
+    @container (max-width: 25rem) {
+      select {
+        display: none;
+      }
     }
   }
 </style>

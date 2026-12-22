@@ -178,14 +178,14 @@
     font-weight: 550;
   }
   .rankings .switch a.selected {
-    background: #0875be;
+    background: var(--button-color, #0875be);
     color: white;
   }
   .summary-card,
   .category {
     min-width: 0;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--control-radius, 10px);
     overflow: hidden;
   }
   .summary-card header {

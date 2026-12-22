@@ -68,7 +68,7 @@
     gap: 0;
   }
   .units input {
-    border-radius: 0.45rem 0 0 0.45rem;
+    border-radius: var(--control-radius, 0.45rem 0 0 0.45rem);
   }
   .units span {
     display: flex;
@@ -79,10 +79,23 @@
     border: 1px solid var(--line);
     border-left: 0;
     background: var(--tint);
-    border-radius: 0 0.45rem 0.45rem 0;
+    border-radius: var(--control-radius, 0 0.45rem 0.45rem 0);
     color: var(--muted);
   }
   sup {
     line-height: 1;
+  }
+  :global(:where([data-design='popcateum'])) {
+    .units span {
+      min-width: 8.7rem;
+      white-space: nowrap;
+    }
+    @media (max-width: 490px) {
+      .units span {
+        min-width: 7rem;
+        font-size: 0.73rem;
+        padding-inline: 0.25rem;
+      }
+    }
   }
 </style>

@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { popcateum } from '../design.ts';
+  import PixelIcon from '../PixelIcon.svelte';
   import { CodeXml } from '@lucide/svelte';
   import './detail.css';
 
@@ -30,9 +32,10 @@
       {title}
       {#if subtitle}<span>{subtitle}</span>{/if}
     </h1>
+    {#if popcateum}<span class="ridges"></span>{/if}
     {#if tools}{@render tools()}{:else}
-      <a class="explorer-api" href="/api-docs" title={trail + ' API documentation'}>
-        <CodeXml size={14} /> API
+      <a class="explorer-api bevel" href="/api-docs" title={trail + ' API documentation'}>
+        {#if popcateum}<PixelIcon name="code" size={17} />{:else}<CodeXml size={14} />{/if} API
       </a>
     {/if}
   </div>

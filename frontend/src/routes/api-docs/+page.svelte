@@ -182,7 +182,7 @@
     padding: 6px 10px;
     font-size: 0.87rem;
     color: var(--muted);
-    border-radius: 5px;
+    border-radius: var(--control-radius, 5px);
   }
   aside a:hover {
     color: var(--blue);
@@ -253,7 +253,7 @@
     font-size: 0.68rem;
     font-weight: 650;
     padding: 3px 6px;
-    border-radius: 4px;
+    border-radius: var(--control-radius, 4px);
     margin-right: 6px;
   }
   .endpoint code {

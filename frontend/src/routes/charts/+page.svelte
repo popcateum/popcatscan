@@ -182,4 +182,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  :global(:where([data-design='popcateum'])) {
+    .overview-grid {
+      gap: 0.8rem;
+    }
+  }
 </style>

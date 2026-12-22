@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { defaultSiteLogo, defaultFavicon } from '#lib/design.ts';
   import ImagePicker from '#lib/assets/ImagePicker.svelte';
   import { onMount } from 'svelte';
   let ready = $state(false);
@@ -133,7 +134,7 @@
                   height="48"
                   alt={slot.name}
                 />{:else if slot.key === 'chainLogo'}<Network size={35} />{:else}<img
-                  src="/brand.svg"
+                  src={slot.key === 'favicon' ? defaultFavicon : defaultSiteLogo}
                   width="48"
                   height="48"
                   alt="Default explorer mark"
@@ -171,7 +172,7 @@
         {#each ['Light', 'Dark'] as theme}<div class="preview" class:dark={theme === 'Dark'}>
             <small>{theme}</small>
             <div class="identity">
-              <img src={shown('siteLogo') || '/brand.svg'} alt="" width="30" height="30" />
+              <img src={shown('siteLogo') || defaultSiteLogo} alt="" width="30" height="30" />
               <span class="header-title">{headerTitle.trim() || DEFAULT_HEADER_TITLE}</span>
             </div>
             <div class="identity">
@@ -232,7 +233,7 @@
     gap: 0.6rem;
     min-width: 0;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--control-radius, 8px);
     padding: 0.85rem;
   }
   .asset-card button {
@@ -247,7 +248,7 @@
     display: block;
   }
   .preview {
-    border-radius: 8px;
+    border-radius: var(--control-radius, 8px);
     padding: 1rem;
     border: 1px solid #d7dfe9;
     background: #fff;
@@ -279,5 +280,26 @@
   }
   .revision-title {
     overflow-wrap: anywhere;
+  }
+  :global(:where([data-design='popcateum'])) {
+    .preview {
+      background: #cccbcf;
+      color: var(--navy);
+    }
+    .preview.dark {
+      background: #2a283b;
+      color: #f5f1ff;
+      border-color: #555168;
+    }
+    .asset-image img,
+    .identity img {
+      object-fit: contain;
+      flex: none;
+    }
+    .header-title {
+      font: 1rem/1.3 var(--brand);
+      letter-spacing: -0.055em;
+      text-transform: uppercase;
+    }
   }
 </style>

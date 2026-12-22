@@ -114,7 +114,7 @@
   summary,
   .holdings-link {
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--control-radius, 6px);
     min-height: 33px;
     display: flex;
     align-items: center;
@@ -153,8 +153,8 @@
     width: calc(100% + 42px);
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 9px;
-    box-shadow: 0 7px 22px #1017221f;
+    border-radius: var(--control-radius, 9px);
+    box-shadow: var(--popup-shadow, 0 7px 22px #1017221f);
     overflow: hidden;
     font-size: 0.81rem;
   }
@@ -165,7 +165,7 @@
     margin: 10px;
     padding: 6px 9px;
     border: 1px solid var(--line);
-    border-radius: 5px;
+    border-radius: var(--control-radius, 5px);
     color: var(--muted);
     background: var(--paper);
   }

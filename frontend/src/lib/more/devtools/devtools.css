@@ -27,7 +27,7 @@
   background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 0.45rem;
+  border-radius: var(--control-radius, 0.45rem);
   padding: 0.52rem 0.75rem;
   min-width: 0;
   width: 100%;
@@ -62,7 +62,7 @@
   border: 1px solid var(--line);
   background: var(--tint);
   color: var(--ink);
-  border-radius: 0.45rem;
+  border-radius: var(--control-radius, 0.45rem);
   cursor: pointer;
   font: inherit;
   font-size: 0.84rem;
@@ -73,7 +73,7 @@
   padding: 0.8rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  border-radius: 0.45rem;
+  border-radius: var(--control-radius, 0.45rem);
   max-height: 30rem;
   overflow: auto;
 }

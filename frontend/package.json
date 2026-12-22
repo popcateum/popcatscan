@@ -17,6 +17,7 @@
     "diff": "9.0.0",
     "ethers": "6.17.0",
     "jose": "6.2.18",
+    "pixelarticons": "1.8.1",
     "qrcode-generator": "2.0.4",
     "refractor": "5.0.0"
   },

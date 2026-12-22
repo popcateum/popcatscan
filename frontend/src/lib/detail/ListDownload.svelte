@@ -30,7 +30,7 @@
 {#if items.length}
   <button
     type="button"
-    class="download"
+    class="download bevel"
     title="Download this page as CSV"
     aria-label="Download page data as CSV"
     onclick={save}
@@ -49,11 +49,14 @@
     font-size: 0.755rem;
     min-width: 1.95rem;
     min-height: 1.95rem;
+  }
+  :global(:where([data-design='classic'])) .download {
     background: var(--panel);
     border: 1px solid var(--line);
     color: var(--ink);
     border-radius: 0.45rem;
   }
+  :global(:where([data-design='popcateum'])) .download,
   .download:hover {
     background: var(--tint);
   }

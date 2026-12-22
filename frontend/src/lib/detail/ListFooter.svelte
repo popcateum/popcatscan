@@ -51,7 +51,7 @@
     background-color: var(--panel);
     color: var(--ink);
     border: 1px solid var(--line);
-    border-radius: 0.42rem;
+    border-radius: var(--control-radius, 0.42rem);
     font-size: 0.76rem;
     padding: 0.32rem 2rem 0.32rem 0.5rem;
     cursor: pointer;

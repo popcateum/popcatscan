@@ -91,7 +91,7 @@
   display: inline-block;
   background: var(--tint);
   border: 1px solid var(--line);
-  border-radius: 0.38rem;
+  border-radius: var(--control-radius, 0.38rem);
   padding: 0.12rem 0.4rem;
   font-size: 0.74rem;
 }

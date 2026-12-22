@@ -32,7 +32,7 @@
 
 <svelte:window onpointerdown={closeOutside} onkeydown={escape} />
 <details bind:this={menu}>
-  <summary bind:this={trigger} class:active>
+  <summary class="bevel" bind:this={trigger} class:active>
     {#if search}<Search size={14} />{:else}<SlidersHorizontal size={14} />{/if}
     {label}{#if active}<span class="dot" aria-label="Filters applied"></span>{/if}
   </summary>
@@ -50,21 +50,36 @@
     width: max-content;
     list-style: none;
     cursor: pointer;
-    border: 1px solid var(--line);
-    border-radius: 0.45rem;
     padding: 0.34rem 0.58rem;
     min-height: 1.95rem;
     color: var(--ink);
     font-size: 0.78rem;
+  }
+  :global(:where([data-design='classic'])) summary {
+    border: 1px solid var(--line);
+    border-radius: 0.45rem;
     background: var(--panel);
   }
   summary::-webkit-details-marker {
     display: none;
   }
+  :global(:where([data-design='popcateum'])) summary,
   details[open] summary,
   summary:hover,
   summary.active {
     background: var(--tint);
+  }
+  :global([data-design='popcateum']) {
+    details[open] summary,
+    summary:hover,
+    summary.active {
+      background: var(--accent-tint);
+      border-color: var(--inset-edge);
+    }
+    .filter-panel {
+      border: 2px solid;
+      border-color: var(--edge);
+    }
   }
   .dot {
     background: var(--blue);
@@ -79,8 +94,8 @@
     z-index: 5;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 0.65rem;
-    box-shadow: 0 5px 20px #172e5018;
+    border-radius: var(--control-radius, 0.65rem);
+    box-shadow: var(--popup-shadow, 0 5px 20px #172e5018);
     width: min(22rem, calc(100vw - 4.25rem));
   }
   .filter-panel :global(form) {

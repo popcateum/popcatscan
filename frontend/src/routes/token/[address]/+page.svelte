@@ -298,7 +298,7 @@
     gap: 0.3rem;
     background: var(--tint);
     border: 1px solid var(--line);
-    border-radius: 1rem;
+    border-radius: var(--control-radius, 1rem);
     padding: 0.16rem 0.55rem;
     flex: none;
     font-size: 0.75rem;
@@ -312,7 +312,7 @@
     min-height: 30px;
     padding: 0.24rem 0.55rem;
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--control-radius, 7px);
     color: var(--ink);
     background: var(--panel);
     font-size: 0.8rem;
@@ -390,6 +390,13 @@
   @media (max-width: 760px) {
     .summary-cards {
       grid-template-columns: 1fr;
+    }
+  }
+  :global(:where([data-design='popcateum'])) {
+    h2 {
+      font: 0.86rem/1.5 var(--pixel);
+      border-bottom: 1px dashed var(--line);
+      padding-bottom: 0.6rem;
     }
   }
 </style>

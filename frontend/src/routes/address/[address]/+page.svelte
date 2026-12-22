@@ -346,7 +346,7 @@
     padding: 4px 9px;
     border: 1px solid var(--line);
     background: var(--panel);
-    border-radius: 6px;
+    border-radius: var(--control-radius, 6px);
     color: var(--ink);
     font-size: 0.8rem;
   }
@@ -362,7 +362,7 @@
   .labels > * {
     padding: 2px 8px;
     background: var(--accent-tint);
-    border-radius: 20px;
+    border-radius: var(--control-radius, 20px);
     gap: 5px;
     font-size: 0.75rem;
   }
@@ -468,7 +468,7 @@
   }
   .token-standard {
     padding: 1px 6px;
-    border-radius: 4px;
+    border-radius: var(--control-radius, 4px);
     color: var(--muted);
     background: var(--tint);
     font-size: 0.69rem;
@@ -488,7 +488,7 @@
     color: var(--muted);
     background: var(--tint);
     padding: 1px 5px;
-    border-radius: 4px;
+    border-radius: var(--control-radius, 4px);
     font-size: 0.69rem;
   }
   @media (min-width: 900px) {
@@ -558,6 +558,25 @@
     }
     .network-card dl > div:first-child {
       grid-column: 1 / -1;
+    }
+  }
+  :global(:where([data-design='popcateum'])) {
+    a.api {
+      border: 2px solid;
+      border-color: var(--edge);
+      box-shadow: var(--key-shadow);
+      background: var(--mint);
+      color: var(--navy);
+    }
+    a.api:hover {
+      background: var(--mint);
+      filter: brightness(1.07);
+    }
+    h2 {
+      font: 0.86rem/1.5 var(--pixel);
+      letter-spacing: normal;
+      border-bottom: 1px dashed var(--line);
+      padding-bottom: 0.6rem;
     }
   }
 </style>

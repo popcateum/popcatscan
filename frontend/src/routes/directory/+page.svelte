@@ -122,7 +122,7 @@
     color: var(--ink);
   }
   .icon {
-    border-radius: 7px;
+    border-radius: var(--control-radius, 7px);
     background: var(--accent-tint);
     color: var(--blue);
     width: 31px;
@@ -139,7 +139,7 @@
     background: var(--tint);
     font-size: 0.68rem;
     border: 1px solid var(--line);
-    border-radius: 5px;
+    border-radius: var(--control-radius, 5px);
     padding: 2px 6px;
   }
   .entry p {

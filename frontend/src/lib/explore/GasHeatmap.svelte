@@ -24,7 +24,7 @@
       <button
         use:inspect.mark={time}
         style:background={c
-          ? 'color-mix(in srgb, #0784c3 ' +
+          ? 'color-mix(in srgb, var(--chart-color, #0784c3) ' +
             Math.max(18, Math.round((Number(c.wei) / max) * 100)) +
             '%, var(--tint))'
           : undefined}
@@ -61,14 +61,14 @@
     border: 0;
     min-width: 0;
     height: 16px;
-    border-radius: 2px;
+    border-radius: var(--control-radius, 2px);
     background: var(--tint);
     padding: 0;
     outline-offset: 0;
   }
   .heat button:focus,
   .heat button:hover {
-    outline: 1px solid var(--primary);
+    outline: 1px solid var(--chart-color, var(--primary));
   }
   .hour {
     text-align: center;
@@ -83,7 +83,7 @@
   .scale span {
     width: 90px;
     height: 7px;
-    background: linear-gradient(to right, var(--tint), #0784c3);
-    border-radius: 3px;
+    background: linear-gradient(to right, var(--tint), var(--chart-color, #0784c3));
+    border-radius: var(--control-radius, 3px);
   }
 </style>

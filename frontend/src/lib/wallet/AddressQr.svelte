@@ -58,7 +58,7 @@
     height: 28px;
     display: inline-grid;
     place-items: center;
-    border-radius: 5px;
+    border-radius: var(--control-radius, 5px);
     padding: 0;
   }
   .qr-button:hover {
@@ -71,8 +71,8 @@
     background: var(--panel);
     color: var(--ink);
     border: 1px solid var(--line);
-    border-radius: 12px;
-    box-shadow: 0 15px 60px #10172230;
+    border-radius: var(--control-radius, 12px);
+    box-shadow: var(--popup-shadow, 0 15px 60px #10172230);
   }
   dialog::backdrop {
     background: #10172270;

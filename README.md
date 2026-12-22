@@ -25,6 +25,24 @@ curl -fsS 'http://127.0.0.1:8080/api/blocks?page=1&pageSize=2'
 
 The overview returns `"dataMode": "demo"` after seeding. To stop the demo and keep its database for the next run, use `docker compose --profile demo down`.
 
+## Choose the web design
+
+The web server reads `DESIGN_MODE` at startup. Use `classic` for the original PopcatScan layout or `popcateum` for the official site's pixel design. Unset, empty, and unrecognized values select `classic`. Both designs respect admin branding and the browser's color theme. This setting has no effect on the chain or indexer.
+
+For an existing deployment, set `DESIGN_MODE=popcateum` in its environment file. Substitute the file you already use in the following commands. Build the updated web image once.
+
+```sh
+docker compose --env-file .env.live.local up -d --build --no-deps web
+```
+
+After a mode change, run the following command to recreate just the web container and refresh the browser. A plain `docker compose restart` keeps the old environment.
+
+```sh
+docker compose --env-file .env.live.local up -d --no-deps web
+```
+
+For Node.js, run `npm ci && npm run build` once in `frontend`. Start the same build with `DESIGN_MODE=popcateum npm start` or `DESIGN_MODE=classic npm start`. The development server also accepts `DESIGN_MODE=popcateum npm run dev`.
+
 ## Index a live chain
 
 Each database holds one chain. For a **new** live instance, copy the template to a separate local file. The project name below gives the live index its own PostgreSQL volume, and the ports let it run alongside the demo.

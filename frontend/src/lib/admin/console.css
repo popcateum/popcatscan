@@ -42,13 +42,6 @@
 .adm-content {
   min-width: 0;
 }
-.adm-side,
-.adm-card {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow: var(--shadow);
-}
 .adm-card {
   padding: 19px 21px;
 }
@@ -58,7 +51,7 @@
 .adm-side nav > a {
   padding: 9px 10px;
   color: var(--muted);
-  border-radius: 7px;
+  border-radius: var(--control-radius, 7px);
   font-weight: 500;
   font-size: 0.86rem;
 }
@@ -173,7 +166,7 @@
   min-width: 0;
   border: 1px solid var(--line);
   padding: 8px 12px;
-  border-radius: 7px;
+  border-radius: var(--control-radius, 7px);
   background-color: var(--panel);
   color: var(--ink);
   font: inherit;
@@ -197,7 +190,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border-radius: 7px;
+  border-radius: var(--control-radius, 7px);
   border: 1px solid var(--line);
   padding: 8px 13px;
   min-height: 35px;
@@ -207,9 +200,9 @@
   background: var(--tint);
 }
 .adm-primary {
-  background: #0784c3;
+  background: var(--primary);
   color: white;
-  border-color: #0784c3;
+  border-color: var(--primary);
 }
 .adm-primary:disabled,
 .adm-button:disabled {
@@ -217,7 +210,7 @@
 }
 .adm-error,
 .adm-success {
-  border-radius: 7px;
+  border-radius: var(--control-radius, 7px);
   padding: 9px 12px;
   background: var(--tint);
   color: var(--red);
@@ -229,7 +222,7 @@
   display: inline-block;
   white-space: nowrap;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--control-radius, 5px);
   padding: 1px 6px;
   background: var(--tint);
   font-size: 0.74rem;
@@ -281,7 +274,7 @@
   max-width: 100%;
   object-fit: contain;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--control-radius, 7px);
   background: var(--tint);
 }
 .adm-dl {
@@ -308,7 +301,7 @@
   display: inline-flex;
   padding: 9px;
   background: var(--accent-tint);
-  border-radius: 8px;
+  border-radius: var(--control-radius, 8px);
   margin-bottom: 14px;
 }
 .admin-auth .adm-subtle {

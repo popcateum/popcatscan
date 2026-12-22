@@ -6,5 +6,9 @@ export const variables = defineEnvVars({
   CF_ACCESS_TEAM_DOMAIN: { schema: (value) => value || '' },
   CF_ACCESS_AUD: { schema: (value) => value || '' },
   CHAIN_NAME: { schema: (value) => value || 'Ethereum Mainnet' },
+  DESIGN_MODE: {
+    public: true,
+    schema: (value) => (value?.trim().toLowerCase() === 'popcateum' ? 'popcateum' : 'classic'),
+  },
   PUBLIC_CURRENCY_SYMBOL: { public: true, schema: (value) => value || 'ETH' },
 });

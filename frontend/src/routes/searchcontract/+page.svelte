@@ -133,11 +133,11 @@
     gap: 0;
   }
   .landing .search-line input {
-    border-radius: 8px 0 0 8px;
+    border-radius: var(--control-radius, 8px 0 0 8px);
     padding: 12px;
   }
   .landing .search-line button {
-    border-radius: 0 8px 8px 0;
+    border-radius: var(--control-radius, 0 8px 8px 0);
     padding: 10px 16px;
   }
   .landing details {

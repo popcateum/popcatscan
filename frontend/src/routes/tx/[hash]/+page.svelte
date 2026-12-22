@@ -241,7 +241,7 @@
     place-items: center;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 0.65rem;
+    border-radius: var(--control-radius, 0.65rem);
     background: var(--tint);
     color: var(--muted);
     flex: none;
@@ -264,12 +264,26 @@
     padding: 0.8rem 1rem;
     background: var(--paper);
     border: 1px solid var(--line);
-    border-radius: 0.5rem;
+    border-radius: var(--control-radius, 0.5rem);
     max-height: 14rem;
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-all;
     margin: 0.35rem 0 0;
     font-size: 0.79rem;
+  }
+  :global(:where([data-design='popcateum'])) {
+    .action {
+      margin-bottom: 1rem;
+    }
+    .action-icon {
+      background: var(--pink);
+      color: var(--navy);
+      border: 1px solid var(--navy);
+      box-shadow: 2px 2px var(--navy);
+    }
+    .action p {
+      overflow-wrap: anywhere;
+    }
   }
 </style>

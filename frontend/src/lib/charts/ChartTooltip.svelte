@@ -90,10 +90,10 @@
     max-width: min(22rem, calc(100vw - 12px));
     overflow-wrap: anywhere;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--control-radius, 6px);
     background: var(--panel);
     color: var(--ink);
-    box-shadow: 0 3px 14px #172a3a26;
+    box-shadow: var(--popup-shadow, 0 3px 14px #172a3a26);
     font-size: 0.78rem;
     line-height: 1.5;
     text-align: left;

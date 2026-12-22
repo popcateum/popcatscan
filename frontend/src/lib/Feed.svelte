@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { popcateum } from './design.ts';
+  import PixelIcon from './PixelIcon.svelte';
   import { ArrowRight, Box, FileText, Layers3 } from '@lucide/svelte';
   import { age, amount, short } from './format';
   import { createdTokenLabel } from './detail/format';
@@ -44,9 +46,11 @@
   }
 </script>
 
-<section class="feed panel">
-  <header>
+<section class="feed" class:panel={!popcateum} class:window={popcateum}>
+  <header class="titlebar">
+    {#if popcateum}<PixelIcon name={blocks ? 'blocks' : kind === 'txs' ? 'file' : 'coin'} />{/if}
     <h2>{title}</h2>
+    {#if popcateum}<span class="ridges"></span>{/if}
     <CustomizeFeed {kind} {position} />
   </header>
   {#snippet when(ts: number)}
@@ -61,11 +65,16 @@
   {/snippet}
   <div class="rows">
     {#snippet tile()}
-      <span class="tile">
-        {#if blocks}<Box size={22} strokeWidth={1.5} />{:else}<FileText
-            size={21}
-            strokeWidth={1.5}
-          />{/if}
+      <span class="tile" class:blocks>
+        {#if popcateum}
+          <PixelIcon name={blocks ? 'block' : kind === 'txs' ? 'file' : 'coin'} size={24} />
+        {:else if blocks}
+          <Box size={22} strokeWidth={1.5} />
+        {:else if kind === 'txs'}
+          <FileText size={21} strokeWidth={1.5} />
+        {:else}
+          <Layers3 size={22} />
+        {/if}
       </span>
     {/snippet}
     {#if blocks}
@@ -77,7 +86,7 @@
               <a class="id" href={'/block/' + b.number}>{b.number}</a>{@render when(b.timestamp)}
             </div>
           </div>
-          <div class="detail">
+          <div class="detail block-info">
             <div>
               Fee Recipient <a href={'/address/' + b.miner} title={b.miner}>{short(b.miner, 4)}</a>
             </div>
@@ -131,7 +140,7 @@
       {#each events ?? [] as item (item.hash + '/' + item.logIndex + '/' + item.batchIndex)}
         <div class="row">
           <div class="first">
-            <span class="tile"><Layers3 size={22} /></span>
+            {@render tile()}
             <div class="identity">
               <a class="id" href={'/tx/' + item.hash} title={item.hash}>
                 {short(item.hash, 5)}
@@ -155,7 +164,7 @@
   </div>
   <a class="all" href={paths[kind]}>
     View all {links[kind]}
-    <ArrowRight size={14} />
+    {#if popcateum}<PixelIcon name="arrow" size={18} />{:else}<ArrowRight size={14} />{/if}
   </a>
 </section>
 
@@ -165,18 +174,6 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-  }
-  .feed header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--line);
-    padding: 14px 16px;
-    min-height: 60px;
-  }
-  h2 {
-    font-weight: 500;
-    font-size: 0.9375rem;
   }
   .rows {
     padding: 2px 16px;
@@ -189,11 +186,7 @@
     grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.23fr) auto;
     align-items: center;
     gap: 9px;
-    min-height: 77px;
     line-height: 1.5;
-  }
-  .row + .row {
-    border-top: 1px solid var(--line);
   }
   .first {
     display: flex;
@@ -204,18 +197,12 @@
   .tile {
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
     flex: none;
-    border-radius: 8px;
-    background: var(--tint);
-    color: var(--muted);
   }
   .identity {
     min-width: 0;
   }
   .id {
-    font-size: 0.90625rem;
     font-weight: 400;
   }
   .txid {
@@ -232,7 +219,6 @@
     text-align: left;
   }
   .detail {
-    font-size: 0.90625rem;
     min-width: 0;
   }
   .detail > div {
@@ -247,8 +233,6 @@
   .tag {
     color: var(--ink);
     border: 1px solid var(--line);
-    background: var(--panel);
-    border-radius: 6px;
     font-size: 0.7rem;
     max-width: 115px;
     overflow: hidden;
@@ -263,83 +247,277 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    border-top: 1px solid var(--line);
-    background: var(--tint);
-    color: var(--muted);
-    height: 50px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.035em;
-    text-transform: uppercase;
     text-decoration: none;
   }
   .all:hover {
-    background: var(--accent-tint);
     color: var(--blue);
   }
   .empty {
-    padding: 32px 0;
     color: var(--muted);
     font-size: 0.86rem;
   }
-  @media (max-width: 1230px) and (min-width: 971px) {
-    .rows {
-      padding-inline: 13px;
-    }
-    .row {
-      gap: 6px;
-    }
-    .tile {
-      width: 33px;
-      height: 37px;
-    }
-    .first {
-      gap: 7px;
-    }
-    .id,
-    .detail {
-      font-size: 0.79rem;
-    }
-    .tag {
-      font-size: 0.64rem;
-      padding: 3px 5px;
-    }
-  }
-  @media (max-width: 970px) {
-    .row {
-      grid-template-columns: 1fr 1.24fr auto;
-    }
-  }
-  @media (max-width: 550px) {
+
+  :global(:where([data-design='classic'])) {
     .feed header {
-      padding: 12px 14px;
-      min-height: 49px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      padding: 14px 16px;
+      min-height: 60px;
     }
-    .rows {
-      padding-inline: 13px;
-    }
-    .tile {
-      display: none;
+    h2 {
+      font-weight: 500;
+      font-size: 0.9375rem;
     }
     .row {
-      min-height: 62px;
-      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.27fr) auto;
-      gap: 4px;
+      min-height: 77px;
     }
-    .id,
+    .row + .row {
+      border-top: 1px solid var(--line);
+    }
+    .tile {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      background: var(--tint);
+      color: var(--muted);
+    }
+    .id {
+      font-size: 0.90625rem;
+    }
     .detail {
-      font-size: 0.75rem;
-    }
-    .detail small,
-    .identity .time {
-      font-size: 0.67rem;
+      font-size: 0.90625rem;
     }
     .tag {
-      font-size: 0.61rem;
-      padding: 3px 4px;
+      background: var(--panel);
+      border-radius: 6px;
     }
-    .first {
-      gap: 0;
+    .all {
+      border-top: 1px solid var(--line);
+      background: var(--tint);
+      color: var(--muted);
+      height: 50px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.035em;
+      text-transform: uppercase;
+    }
+    .all:hover {
+      background: var(--accent-tint);
+    }
+    .empty {
+      padding: 32px 0;
+    }
+    @media (max-width: 1230px) and (min-width: 971px) {
+      .rows {
+        padding-inline: 13px;
+      }
+      .row {
+        gap: 6px;
+      }
+      .tile {
+        width: 33px;
+        height: 37px;
+      }
+      .first {
+        gap: 7px;
+      }
+      .id,
+      .detail {
+        font-size: 0.79rem;
+      }
+      .tag {
+        font-size: 0.64rem;
+        padding: 3px 5px;
+      }
+    }
+    @media (max-width: 970px) {
+      .row {
+        grid-template-columns: 1fr 1.24fr auto;
+      }
+    }
+    @media (max-width: 550px) {
+      .feed header {
+        padding: 12px 14px;
+        min-height: 49px;
+      }
+      .rows {
+        padding-inline: 13px;
+      }
+      .tile {
+        display: none;
+      }
+      .row {
+        min-height: 62px;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.27fr) auto;
+        gap: 4px;
+      }
+      .id,
+      .detail {
+        font-size: 0.75rem;
+      }
+      .detail small,
+      .identity .time {
+        font-size: 0.67rem;
+      }
+      .tag {
+        font-size: 0.61rem;
+        padding: 3px 4px;
+      }
+      .first {
+        gap: 0;
+      }
+    }
+  }
+
+  :global(:where([data-design='popcateum'])) {
+    .rows {
+      margin-block: 4px;
+      background: var(--panel);
+      border: 2px solid;
+      border-color: var(--inset-edge);
+    }
+    .row {
+      min-height: 70px;
+    }
+    .row + .row {
+      border-top: 1px dashed var(--line);
+    }
+    .tile {
+      width: 38px;
+      height: 38px;
+      color: var(--navy);
+      background: #f5dcfa;
+      border: 1px solid var(--edge-mid);
+    }
+    .tile.blocks {
+      background: #d2f4fb;
+    }
+    .id {
+      font-size: 0.875rem;
+    }
+    .txid {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .detail {
+      font-size: 0.875rem;
+    }
+    .tag {
+      background: var(--tint);
+    }
+    .all {
+      min-height: 2.6rem;
+      font: 0.75rem/1.45 var(--pixel);
+      color: var(--ink);
+    }
+    .all:hover {
+      text-decoration: underline;
+    }
+    .empty {
+      padding: 2.5rem 0;
+      text-align: center;
+    }
+    @media (max-width: 1230px) and (min-width: 1051px) {
+      .rows {
+        padding-inline: 13px;
+      }
+      .row {
+        gap: 6px;
+      }
+      .tile {
+        width: 33px;
+        height: 37px;
+      }
+      .first {
+        gap: 7px;
+      }
+      .id,
+      .detail {
+        font-size: 0.79rem;
+      }
+      .tag {
+        font-size: 0.64rem;
+        padding: 3px 5px;
+      }
+    }
+    @media (max-width: 1050px) {
+      .row {
+        grid-template-columns: 1fr 1.24fr auto;
+      }
+    }
+    @media (max-width: 550px) {
+      .rows {
+        padding-inline: 13px;
+        max-height: none;
+      }
+      .tile {
+        display: none;
+      }
+      .row {
+        min-height: 4.5rem;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        padding-block: 0.65rem;
+      }
+      .identity,
+      .detail {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .detail {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+      }
+      .detail > div {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .detail > div + div {
+        text-align: right;
+      }
+      .detail a,
+      .detail small {
+        white-space: nowrap;
+      }
+      .id,
+      .detail {
+        font-size: 0.75rem;
+      }
+      .detail small,
+      .identity .time {
+        font-size: 0.67rem;
+      }
+      .tag {
+        grid-area: 1 / 2;
+        font-size: 0.66rem;
+        padding: 3px 5px;
+        max-width: 33vw;
+      }
+    }
+    @media (max-width: 425px) {
+      .block-info > div:first-child a,
+      .block-info small {
+        display: block;
+      }
+    }
+    @media (max-width: 375px) {
+      .rows {
+        padding-inline: 0.5rem;
+      }
+      .titlebar,
+      .all {
+        font-size: 0.64rem;
+      }
+      .all {
+        text-align: center;
+      }
+      .detail {
+        font-size: 0.71rem;
+      }
     }
   }
 </style>

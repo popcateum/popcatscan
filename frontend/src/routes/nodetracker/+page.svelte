@@ -52,7 +52,7 @@
       <div class="x-body">
         <TimePlot
           {rows}
-          series={[{ name: 'Average peers', color: '#0784c3' }]}
+          series={[{ name: 'Average peers', color: 'var(--chart-color, #0784c3)' }]}
           unit="peers"
           step={data.result.days === 1 ? 3600 : 86400}
         />

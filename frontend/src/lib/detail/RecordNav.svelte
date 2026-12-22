@@ -33,9 +33,9 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0.35rem 0.68rem;
-    background: var(--tint);
+    background: var(--desktop, var(--tint));
     border: 1px solid var(--line);
-    border-radius: 0.5rem;
+    border-radius: var(--control-radius, 0.5rem);
     color: var(--ink);
     font-size: 0.81rem;
     line-height: 1.4;
@@ -57,5 +57,17 @@
   }
   a[aria-current='page'] span {
     color: inherit;
+  }
+  :global(:where([data-design='popcateum'])) {
+    .record-nav a {
+      border: 2px solid;
+      border-color: var(--edge);
+    }
+    .record-nav a[aria-current='page'] {
+      background: var(--mint);
+      border-color: var(--edge);
+      color: var(--navy);
+      box-shadow: 2px 2px var(--shade);
+    }
   }
 </style>

@@ -91,7 +91,7 @@
     align-items: center;
     gap: 4px;
     max-width: 100%;
-    border-radius: 20px;
+    border-radius: var(--control-radius, 20px);
     border: 1px dashed var(--line);
     color: var(--ink);
     background: var(--panel);
@@ -113,8 +113,8 @@
     color: var(--ink);
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 12px;
-    box-shadow: 0 15px 60px #10172230;
+    border-radius: var(--control-radius, 12px);
+    box-shadow: var(--popup-shadow, 0 15px 60px #10172230);
   }
   dialog::backdrop {
     background: #10172270;
@@ -138,7 +138,7 @@
     padding: 3px;
     color: var(--muted);
     background: transparent;
-    border-radius: 4px;
+    border-radius: var(--control-radius, 4px);
   }
   .tag-form {
     padding: 16px 18px;
@@ -157,7 +157,7 @@
   input {
     width: 100%;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--control-radius, 6px);
     background: var(--paper);
     padding: 8px 10px;
   }
@@ -178,7 +178,7 @@
     padding: 5px 11px;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--control-radius, 6px);
   }
   .actions .remove {
     margin-right: auto;
@@ -186,8 +186,8 @@
   }
   .actions .save {
     color: #fff;
-    background: #0876be;
-    border-color: #0876be;
+    background: var(--button-color, #0876be);
+    border-color: var(--button-color, #0876be);
   }
   .actions .save:disabled {
     opacity: 0.6;

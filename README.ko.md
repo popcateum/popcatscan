@@ -34,6 +34,24 @@ docker compose logs demo
 docker compose --profile demo down
 ```
 
+## 웹 디자인 선택
+
+웹 서버가 시작할 때 `DESIGN_MODE`를 읽는다. `classic`은 기존 PopcatScan 화면이고 `popcateum`은 공식 사이트의 픽셀 디자인이다. 값을 비워 두거나 지원하지 않는 값을 넣으면 `classic`이 적용된다. 네트워크와 인덱싱 설정은 바뀌지 않는다. 두 디자인 모두 관리자 브랜딩과 브라우저에서 선택한 색상 테마를 유지한다.
+
+기존 배포는 사용 중인 환경 파일에 `DESIGN_MODE=popcateum`을 설정한다. 아래 예시에서 파일명은 해당 배포의 환경 파일명으로 바꾼다. 처음 한 번은 새 코드로 웹 이미지를 빌드한다.
+
+```sh
+docker compose --env-file .env.popcateum.local up -d --build --no-deps web
+```
+
+이후에는 환경 파일의 값을 바꾸고 아래 명령으로 웹 컨테이너만 다시 생성한 뒤 브라우저를 새로고침한다. `docker compose restart`는 변경된 환경변수를 반영하지 않는다.
+
+```sh
+docker compose --env-file .env.popcateum.local up -d --no-deps web
+```
+
+Node.js로 직접 실행할 때는 `frontend`에서 `npm ci && npm run build`를 한 번 실행한다. 이후 `DESIGN_MODE=popcateum npm start` 또는 `DESIGN_MODE=classic npm start`로 실행한다. 개발 서버도 `DESIGN_MODE=popcateum npm run dev`처럼 선택할 수 있다.
+
 ## 실제 EVM 체인 연결
 
 처음 설정할 때 `.env.example`을 `.env`로 복사하고 RPC와 네트워크 정보를 입력한다. 아래 예시는 이더리움 메인넷 설정이다. `RPC_URL`에는 컨테이너에서 접근할 수 있는 노드 또는 공급자의 HTTP(S) JSON-RPC 주소를 넣는다.

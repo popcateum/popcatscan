@@ -253,7 +253,7 @@
     padding: 0.38rem 0.65rem;
     background-color: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 0.4rem;
+    border-radius: var(--control-radius, 0.4rem);
     color: var(--ink);
     font-size: 0.78rem;
     line-height: 1.45;
@@ -289,5 +289,14 @@
     display: block;
     font-size: 0.8rem;
     margin-top: 0.25rem;
+  }
+  :global(:where([data-design='popcateum'])) {
+    .csv,
+    .trace-form button {
+      background: var(--tint);
+      border: 2px solid;
+      border-color: var(--edge);
+      box-shadow: var(--key-shadow);
+    }
   }
 </style>

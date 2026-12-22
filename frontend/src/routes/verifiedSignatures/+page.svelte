@@ -265,7 +265,7 @@
     cursor: pointer;
     background: var(--tint);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--control-radius, 6px);
     width: 2rem;
     height: 2rem;
   }
@@ -280,7 +280,7 @@
     background: var(--panel);
     padding: 0.65rem;
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--control-radius, 7px);
     width: min(20rem, 80vw);
     box-shadow: var(--shadow);
     flex-wrap: nowrap;
@@ -291,9 +291,9 @@
     color: var(--ink);
     background: var(--panel);
     border: 0;
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius, 0.8rem);
     padding: 0;
-    box-shadow: 0 0.5rem 2rem #10182833;
+    box-shadow: var(--popup-shadow, 0 0.5rem 2rem #10182833);
   }
   dialog::backdrop {
     background: #11182780;
@@ -317,7 +317,7 @@
     overflow-wrap: anywhere;
     background: var(--tint);
     padding: 1rem;
-    border-radius: 0.5rem;
+    border-radius: var(--control-radius, 0.5rem);
   }
   .verified strong {
     color: var(--green);
@@ -329,5 +329,18 @@
     display: block;
     margin-top: 0.5rem;
     color: var(--muted);
+  }
+  :global(:where([data-design='popcateum'])) {
+    .signature-banner {
+      background: var(--dot-grid), var(--cobalt);
+    }
+    .signature-banner p {
+      color: var(--mint);
+    }
+    .signature-banner .more-button {
+      background: var(--mint);
+      color: var(--navy);
+      border-color: var(--edge);
+    }
   }
 </style>

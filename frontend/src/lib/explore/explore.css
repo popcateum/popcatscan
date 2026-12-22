@@ -14,11 +14,7 @@
   margin: 0;
 }
 .explore .x-panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
   min-width: 0;
-  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .x-head,
@@ -84,7 +80,7 @@
 .x-toolbar select,
 .x-toolbar input {
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--control-radius, 7px);
   background: var(--panel);
   color: var(--ink);
   font: inherit;
@@ -150,7 +146,7 @@
 .x-tag span {
   color: var(--muted);
   background: var(--tint);
-  border-radius: 5px;
+  border-radius: var(--control-radius, 5px);
   padding: 1px 6px;
 }
 .x-addr {

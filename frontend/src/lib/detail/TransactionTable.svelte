@@ -249,7 +249,7 @@
     color: var(--muted);
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 5px;
+    border-radius: var(--control-radius, 5px);
     width: 1.6rem;
     height: 1.6rem;
   }

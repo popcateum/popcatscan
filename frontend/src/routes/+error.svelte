@@ -36,7 +36,7 @@
     place-items: center;
     width: 49px;
     height: 49px;
-    border-radius: 10px;
+    border-radius: var(--control-radius, 10px);
     background: var(--accent-tint);
     color: var(--blue);
     margin-bottom: 17px;
@@ -55,5 +55,19 @@
   a {
     display: inline-block;
     margin-top: 18px;
+  }
+  :global(:where([data-design='popcateum'])) {
+    .panel {
+      padding: clamp(1.25rem, 4vw, 2.375rem);
+    }
+    .icon {
+      border: 1px solid var(--navy);
+      box-shadow: 2px 2px var(--navy);
+      background: var(--butter);
+      color: var(--navy);
+    }
+    h1 {
+      font-size: clamp(1rem, 3.5vw, 1.4rem);
+    }
   }
 </style>

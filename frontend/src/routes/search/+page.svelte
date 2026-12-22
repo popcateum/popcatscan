@@ -93,7 +93,7 @@
     min-width: 0;
     border: 1px solid var(--line);
     border-right: 0;
-    border-radius: 8px 0 0 8px;
+    border-radius: var(--control-radius, 8px 0 0 8px);
     padding: 12px;
     color: var(--ink);
     background: var(--panel);
@@ -101,7 +101,7 @@
   form button {
     width: 50px;
     border: 0;
-    border-radius: 0 8px 8px 0;
+    border-radius: var(--control-radius, 0 8px 8px 0);
     color: white;
     background: var(--primary);
   }
@@ -126,7 +126,7 @@
     background: var(--panel);
     border: 1px solid var(--line);
     padding: 3px 9px;
-    border-radius: 1rem;
+    border-radius: var(--control-radius, 1rem);
     color: var(--ink);
     font-size: 0.78rem;
   }
@@ -145,7 +145,7 @@
     gap: 10px;
     padding: 12px;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--control-radius, 8px);
     background: var(--panel);
     color: var(--ink);
   }

@@ -121,7 +121,7 @@
     font-weight: 500;
     background: var(--tint);
     padding: 3px 6px;
-    border-radius: 4px;
+    border-radius: var(--control-radius, 4px);
     margin: 0 9px 0 4px;
   }
   details[open] summary {

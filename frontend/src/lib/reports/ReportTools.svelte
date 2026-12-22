@@ -108,7 +108,7 @@
     width: 32px;
     height: 30px;
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--control-radius, 7px);
     background: var(--panel);
     color: var(--ink);
   }
@@ -128,9 +128,9 @@
     min-width: 172px;
     max-width: calc(100vw - 2.5rem);
     background: var(--panel);
-    box-shadow: 0 4px 16px #0002;
+    box-shadow: var(--popup-shadow, 0 4px 16px #0002);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--control-radius, 8px);
     padding: 4px;
   }
   .report-options :global(a) {
@@ -140,7 +140,7 @@
     padding: 8px;
     color: var(--ink);
     font-size: 0.84rem;
-    border-radius: 5px;
+    border-radius: var(--control-radius, 5px);
   }
   .report-options :global(a:hover) {
     background: var(--tint);
@@ -162,7 +162,7 @@
     font-size: 0.85rem;
     padding: 0.65rem 0.9rem;
     border: 1px solid #d7aa4a;
-    border-radius: 8px;
+    border-radius: var(--control-radius, 8px);
     background: color-mix(in srgb, #f2b941 10%, var(--panel));
     color: var(--ink);
   }

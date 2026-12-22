@@ -1,5 +1,7 @@
 @import '@fontsource-variable/roboto/wght.css';
-:root {
+@import './popcateum.css';
+
+:root[data-design='classic'] {
   font-family:
     'Roboto Variable',
     Roboto,
@@ -22,7 +24,7 @@
   --primary: #0784c3;
   color-scheme: light;
 }
-:root[data-theme='dim'] {
+:root[data-design='classic'][data-theme='dim'] {
   --paper: #111823;
   --panel: #1b2532;
   --ink: #e7eef7;
@@ -36,7 +38,7 @@
   --shadow: none;
   color-scheme: dark;
 }
-:root[data-theme='dark'] {
+:root[data-design='classic'][data-theme='dark'] {
   --paper: #171717;
   --panel: #1e1e1e;
   --ink: #ededed;
@@ -55,26 +57,14 @@
 }
 body {
   margin: 0;
-  background: var(--paper);
   color: var(--ink);
   font-size: 0.90625rem;
   line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
 }
 button,
 input,
 select {
   font: inherit;
-}
-@media (forced-colors: none) {
-  select:not([multiple]):is(:not([size]), [size='1']) {
-    appearance: none;
-    padding-right: 34px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m1 4 5 5 5-5' fill='none' stroke='%23758190' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-position: right 12px center;
-    background-size: 12px 12px;
-    background-repeat: no-repeat;
-  }
 }
 button {
   cursor: pointer;
@@ -85,25 +75,6 @@ a {
 }
 a:hover {
   text-decoration: underline;
-}
-button:focus-visible,
-a:focus-visible,
-select:focus-visible,
-input:focus-visible,
-summary:focus-visible {
-  outline: 3px solid #439ae7;
-  outline-offset: 3px;
-}
-.container {
-  width: calc(100% - 40px);
-  max-width: 1360px;
-  margin-inline: auto;
-}
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
 }
 h1,
 h2,
@@ -117,12 +88,64 @@ svg {
 .muted {
   color: var(--muted);
 }
-::selection {
-  background: #addefb;
-  color: #152841;
+.container {
+  margin-inline: auto;
 }
-@media (max-width: 767px) {
+
+:where([data-design='classic']) {
+  body {
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (forced-colors: none) {
+    select:not([multiple]):is(:not([size]), [size='1']) {
+      appearance: none;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m1 4 5 5 5-5' fill='none' stroke='%23758190' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-position: right 12px center;
+      background-size: 12px 12px;
+      background-repeat: no-repeat;
+    }
+  }
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid #439ae7;
+    outline-offset: 3px;
+  }
   .container {
-    width: calc(100% - 24px);
+    width: calc(100% - 40px);
+    max-width: 1360px;
+  }
+  .panel,
+  .explorer-card,
+  .more-card,
+  .explore .x-panel,
+  .adm-card,
+  .adm-side,
+  .settings-box {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  .explorer-card,
+  .more-card {
+    border-radius: 0.75rem;
+  }
+  .settings-box {
+    box-shadow: none;
+  }
+  &::selection,
+  ::selection {
+    background: #addefb;
+    color: #152841;
+  }
+  @media (max-width: 767px) {
+    .container {
+      width: calc(100% - 24px);
+    }
   }
 }

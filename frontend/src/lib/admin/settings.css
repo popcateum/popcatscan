@@ -4,9 +4,6 @@
   min-width: 0;
 }
 .settings-box {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
   padding: 1.15rem;
   min-width: 0;
 }
@@ -40,7 +37,7 @@
   border: 1px solid var(--line);
   background-color: var(--panel);
   color: var(--ink);
-  border-radius: 6px;
+  border-radius: var(--control-radius, 6px);
   padding: 0.55rem 0.75rem;
 }
 .settings-box select {
@@ -51,7 +48,7 @@
 }
 .settings-save,
 .settings-secondary {
-  border-radius: 6px;
+  border-radius: var(--control-radius, 6px);
   padding: 0.5rem 0.8rem;
   font-weight: 500;
   cursor: pointer;
@@ -82,7 +79,7 @@
   padding: 0.8rem 1rem;
   border: 1px solid var(--line);
   background: var(--tint);
-  border-radius: 7px;
+  border-radius: var(--control-radius, 7px);
   overflow-wrap: anywhere;
 }
 .settings-msg.error {

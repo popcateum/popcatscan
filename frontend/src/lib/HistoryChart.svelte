@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { popcateum } from './design.ts';
   import { ChartInspection } from './charts/inspection.svelte.ts';
   import ChartTooltip from './charts/ChartTooltip.svelte';
   let {
@@ -153,9 +154,9 @@
       <svg {height} viewBox={'0 0 ' + width + ' ' + height} aria-hidden="true">
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-            <stop stop-color="#4b9bde" stop-opacity=".22" /><stop
+            <stop stop-color="var(--chart-color, #4b9bde)" stop-opacity={popcateum ? 0.16 : 0.22} /><stop
               offset="1"
-              stop-color="#4b9bde"
+              stop-color="var(--chart-color, #4b9bde)"
               stop-opacity=".015"
             />
           </linearGradient>
@@ -186,7 +187,7 @@
           <path
             d={path}
             fill="none"
-            stroke="#338cd2"
+            stroke="var(--chart-color, #338cd2)"
             stroke-width={large ? 2.8 : 1.9}
             stroke-linejoin="round"
             vector-effect="non-scaling-stroke"
