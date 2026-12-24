@@ -1,3 +1,4 @@
+import { matchesSystem, systemAddress, systemSearch } from '#lib/protocol-address.ts';
 import { isHttpError, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { api } from '#lib/server/api.ts';
@@ -7,13 +8,17 @@ import type { PageResult } from '#lib/types.ts';
 const resultPath =
   /^\/(block\/(?:[0-9]+|0x[0-9a-f]{64})|tx\/0x[0-9a-f]{64}|(?:address|token)\/0x[0-9a-f]{40})$/i;
 const filters = ['all', 'block', 'tx', 'address', 'token'];
-export const load: PageServerLoad = async ({ fetch, url }) => {
+export const load: PageServerLoad = async ({ fetch, url, parent }) => {
   const query = (url.searchParams.get('q') ?? '').trim();
   const requested = url.searchParams.get('type') ?? 'all';
   const type = filters.includes(requested) ? requested : 'all';
   const address = /^0x[0-9a-f]{40}$/i.test(query);
   const hash = /^0x[0-9a-f]{64}$/i.test(query);
   const number = /^\d+$/.test(query);
+  const system = matchesSystem(query)
+    ? systemSearch(query, type, (await parent()).overview?.chainId)
+    : null;
+  if (system && query.toLowerCase() === systemAddress) redirect(303, system.href);
   const assets: Asset[] = [];
   if (query && query.length <= 100) {
     let path: string | undefined;
@@ -55,5 +60,5 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
     }
     if (path && resultPath.test(path)) redirect(303, path);
   }
-  return { query, type, assets };
+  return { query, type, assets, system };
 };

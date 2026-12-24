@@ -55,7 +55,7 @@
   );
 </script>
 
-<svelte:head><title>{kind} {address} | PopcatScan</title></svelte:head>
+<svelte:head><title>{data.account.systemLabel ?? kind} {address} | PopcatScan</title></svelte:head>
 <div class="explorer container wallet">
   <header class="identity">
     <div class="identity-main">
@@ -282,14 +282,19 @@
     </section>
   </div>
 
-  <div class="explorer-toolbar"><a href={'/native-transfers?address=' + address}>Native {symbol} transfers</a>
-    {#if data.account.systemLabel === 'Protocol system address'}
-      <a href="/native-transfers">All protocol transfer logs</a>
-    {:else if data.account.systemLabel?.startsWith('Builder')}
-      <a href="https://popcornscan.popcateum.org/builders?tab=requests">Builder requests on PopcornScan</a>
+  <div class="explorer-toolbar">
+    {#if data.protocol}
+      <span>Since Amsterdam, this system address emits EIP-7708 logs for native {symbol} transfers.
+        From and To identify the actual sender and recipient.</span>
+      <a href="/native-transfers">All native {symbol} transfers</a>
+    {:else}
+      <a href={'/native-transfers?address=' + address}>Native {symbol} transfers</a>
+      {#if data.account.systemLabel?.startsWith('Builder')}
+        <a href="https://popcornscan.popcateum.org/builders?tab=requests">Builder requests on PopcornScan</a>
+      {/if}
     {/if}
   </div>
-  <WalletNav {address} tab={data.tab} verified={data.account.verifiedContract} {isContract} />
+  <WalletNav {address} protocol={data.protocol} tab={data.tab} verified={data.account.verifiedContract} {isContract} />
   <WalletActivity {data} />
 </div>
 

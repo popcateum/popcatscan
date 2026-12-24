@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PageData } from './$types';
-  import { Search, Coins, Layers3 } from '@lucide/svelte';
+  import { systemAddress } from '#lib/protocol-address.ts';
+  import { Search, Coins, Layers3, Network } from '@lucide/svelte';
   import { nameOf } from '#lib/assets/format.ts';
   import Empty from '#lib/detail/Empty.svelte';
   import '#lib/detail/detail.css';
@@ -48,8 +49,15 @@
       </a>
     {/each}
   </nav>
-  {#if data.assets.length}
+  {#if data.system || data.assets.length}
     <div class="assets">
+      {#if data.system}
+        <a href={data.system.href}>
+          <span class="icon"><Network size={17} /></span>
+          <div><strong>{data.system.name}</strong><small>{systemAddress}</small></div>
+          <span class="standard">EIP-7708</span>
+        </a>
+      {/if}
       {#each data.assets as asset (asset.address)}<a href={'/token/' + asset.address}>
           <span class="icon">
             {#if asset.hasLogo}<img src={'/token/' + asset.address + '/logo'} alt="" width="24" height="24" />

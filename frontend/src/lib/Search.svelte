@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { systemSearch } from './protocol-address.ts';
   import { popcateum } from './design.ts';
   import PixelIcon from './PixelIcon.svelte';
   import { onMount, tick } from 'svelte';
@@ -27,13 +28,15 @@
   const results = $derived.by((): Match[] => {
     if (!query) return [];
     const exact: Match[] = [];
-    if ((category === 'all' || category === 'address') && /^0x[\da-f]{40}$/i.test(query))
+    const system = systemSearch(query, category, page.data.overview?.chainId);
+    if (system) exact.push(system);
+    else if ((category === 'all' || category === 'address') && /^0x[\da-f]{40}$/i.test(query))
       exact.push({ name: query, detail: 'Address', href: '/address/' + query.toLowerCase() });
     if ((category === 'all' || category === 'block') && /^\d{1,16}$/.test(query))
       exact.push({ name: 'Block #' + query, detail: 'Block', href: '/block/' + query });
     return [
       ...exact,
-      ...tokens,
+      ...tokens.filter((match) => match.href !== system?.href),
       {
         name: 'Search for “' + query + '”',
         detail: 'All matching results',

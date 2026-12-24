@@ -1,9 +1,10 @@
 import type { Standard, TokenMetadata, Transfer } from '#lib/assets/types.ts';
 import type { BlockchainPage } from '#lib/blockchain/views.ts';
 import type { ContractWorkspaceData } from '#lib/detail/contract-views.ts';
-import type { AddressInfo, Block, PageResult, Tx } from '#lib/types.ts';
+import type { AddressInfo, Block, NativeTransfer, PageResult, Tx } from '#lib/types.ts';
 
 export const walletTabs = [
+  'native',
   'transactions',
   'internal',
   'erc20',
@@ -61,6 +62,7 @@ export interface WalletAnalytics {
 }
 
 export type Activity =
+  | { kind: 'native'; result: PageResult<NativeTransfer> }
   | { kind: 'transactions'; result: PageResult<Tx> }
   | { kind: 'transfers'; standard: Standard; result: PageResult<Transfer> }
   | { kind: 'mined'; result: PageResult<Block> }

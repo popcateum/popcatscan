@@ -4,7 +4,13 @@
   import type { WalletTab } from './types';
   import { contractFragmentRedirect } from '#lib/detail/contract-views.ts';
 
-  let { address, tab, verified, isContract }: { address: string; tab: WalletTab; verified: boolean; isContract: boolean } = $props();
+  let { address, tab, verified, isContract, protocol }: {
+    address: string;
+    tab: WalletTab;
+    verified: boolean;
+    isContract: boolean;
+    protocol: boolean;
+  } = $props();
   const path = $derived('/address/' + address);
   const sections: [WalletTab, string][] = [
     ['transactions', 'Transactions'],
@@ -73,9 +79,12 @@
 <svelte:window onpointerdown={outside} onkeydown={escape} onhashchange={followHash} />
 <div class="bar">
   <nav aria-label="Address activity" data-sveltekit-reset="false">
+    {#if protocol}
+      <a href={path} aria-current={tab === 'native' ? 'page' : undefined}>EIP-7708 Logs</a>
+    {/if}
     {#each sections as [key, label]}
       <a
-        href={key === 'transactions' ? path : path + '?tab=' + key}
+        href={key === 'transactions' && !protocol ? path : path + '?tab=' + key}
         aria-current={tab === key ? 'page' : undefined}
       >
         {label}

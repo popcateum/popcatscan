@@ -1,3 +1,4 @@
+import { systemAddress, systemPath } from '#lib/protocol-address.ts';
 import { redirect } from '@sveltejs/kit';
 import { reportNotices } from '#lib/server/report-notices.ts';
 import type { PageServerLoad } from './$types';
@@ -9,8 +10,10 @@ import { loadStream } from '#lib/server/assets/load.ts';
 import { pageOf } from '#lib/detail/format.ts';
 
 export const load: PageServerLoad = async (event) => {
-  if (event.params.address.toLowerCase() === '0xfffffffffffffffffffffffffffffffffffffffe')
-    redirect(302, '/native-transfers');
+  if (event.params.address.toLowerCase() === systemAddress && (await event.parent()).overview?.chainId === 1213) {
+    const page = pageOf(event.url);
+    redirect(302, systemPath + (page > 1 ? '?tab=native&page=' + page : ''));
+  }
   const path = '/token/' + encodeURIComponent(event.params.address.toLowerCase());
   const [asset, profile] = await Promise.all([
     api<Asset>(event.fetch, path), api<TokenProfile | null>(event.fetch, path + '/profile').catch(() => null)

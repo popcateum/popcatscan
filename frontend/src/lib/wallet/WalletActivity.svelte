@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Download, ListFilter } from '@lucide/svelte';
   import type { PageData } from '../../routes/address/[address]/$types';
+  import NativeTransfers from '#lib/detail/NativeTransfers.svelte';
+  import Pager from '#lib/detail/Pager.svelte';
   import TransactionTable from '#lib/detail/TransactionTable.svelte';
   import Empty from '#lib/detail/Empty.svelte';
   import Transfers from '#lib/assets/Activity.svelte';
@@ -122,6 +124,14 @@
         body={activity.message}
       />{/if}
   </section>
+{:else if activity.kind === 'native'}
+  <section class="explorer-card" aria-label="EIP-7708 transfer logs">
+    <div class="explorer-toolbar">
+      <span><strong>{num(activity.result.total)}</strong> native transfer logs</span>
+      <Pager {...activity.result} path={data.activityPath} />
+    </div>
+    <NativeTransfers result={activity.result} />
+  </section>
 {:else if activity.kind === 'transactions'}
   <TransactionTable
     result={activity.result}
@@ -133,6 +143,7 @@
     {#snippet tools()}
       <div class="tx-tools">
         <form method="GET" action={base} data-sveltekit-reset="false">
+          {#if data.protocol}<input type="hidden" name="tab" value="transactions" />{/if}
           <ListFilter size={14} aria-hidden="true" />
           <select
             name="direction"
