@@ -61,7 +61,20 @@ pub struct Trade {
     pub price: U256,
 }
 
+const SYSTEM: Address = address!("fffffffffffffffffffffffffffffffffffffffe");
+
+pub(super) fn native(log: &RpcLog) -> Option<(Address, Address, U256)> {
+    if log.address != SYSTEM || log.removed || log.topics.len() != 3 || log.data.len() != 32 {
+        return None;
+    }
+    let e = log.decode::<Erc20::Transfer>()?;
+    Some((e.from, e.to, e.value))
+}
+
 fn transfers(log: &RpcLog) -> Option<Vec<Transfer>> {
+    if log.address == SYSTEM || log.removed {
+        return None;
+    }
     let entry = |standard, from, to, id, amount, batch_index| Transfer {
         contract: log.address,
         standard,
@@ -226,6 +239,26 @@ mod tests {
     const CONTRACT: Address = address!("1000000000000000000000000000000000000000");
     const BUYER: Address = address!("2000000000000000000000000000000000000000");
     const SELLER: Address = address!("3000000000000000000000000000000000000000");
+
+    #[test]
+    fn system_transfers_are_never_tokens() {
+        let mut e = log(
+            SYSTEM,
+            Erc20::Transfer {
+                from: BUYER,
+                to: SELLER,
+                value: U256::MAX,
+            },
+        );
+        assert!(transfers(&e).is_none());
+        assert_eq!(native(&e), Some((BUYER, SELLER, U256::MAX)));
+        e.removed = true;
+        assert!(native(&e).is_none());
+        e.removed = false;
+        e.address = CONTRACT;
+        assert!(native(&e).is_none());
+        assert_eq!(transfers(&e).unwrap()[0].standard, "ERC-20");
+    }
 
     #[test]
     fn distinguishes_fungible_and_nonfungible_transfer_signatures() {

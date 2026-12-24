@@ -41,6 +41,7 @@ const LABELS: &str="WITH records AS (
  UNION ALL SELECT 'Verified Contract',v.address,v.name FROM live_verified_contracts v JOIN blocks b ON b.hash=v.block_hash AND b.number=v.block_number
  UNION ALL SELECT 'Project Profile',p.address,coalesce(t.name,v.name,p.address) FROM approved_token_profiles p
  LEFT JOIN tokens t ON t.address=p.address LEFT JOIN live_verified_contracts v ON v.address=p.address
+ UNION ALL SELECT 'System',address,name FROM system_addresses
  UNION ALL SELECT 'Bridge',r.address,r.address FROM blockchain_bridges r JOIN explorer_meta m ON m.key='chain_id' AND m.value=r.chain_id::text
  UNION ALL SELECT 'Beacon Deposit',r.address,r.address FROM blockchain_deposit_contracts r JOIN explorer_meta m ON m.key='chain_id' AND m.value=r.chain_id::text
 )";

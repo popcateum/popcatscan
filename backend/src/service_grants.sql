@@ -1,4 +1,6 @@
 -- Applied as the non-superuser schema owner after migrations.
+GRANT SELECT ON native_transfers TO popcatscan_api;
+GRANT SELECT, INSERT ON native_transfers TO popcatscan_indexer;
 GRANT SELECT ON
     admin_audit, admin_brand_assets, admin_brand_versions, admin_invitations, admin_login_limits,
     admin_policy, admin_profile_operations, admin_runtime, admin_runtime_status, admin_sessions,
@@ -45,3 +47,5 @@ GRANT UPDATE ON admin_runtime_status, blockchain_backfill_queue, blocks, chain_t
     forked_blocks, more_event_queue, observed_heads, token_backfill_queue, tokens TO popcatscan_indexer;
 GRANT DELETE ON blockchain_backfill_queue, blockchain_entries, blocks, explorer_meta, more_event_queue,
     observed_heads, token_backfill_queue, tokens, wallet_trace_blocks TO popcatscan_indexer;
+GRANT SELECT, UPDATE, DELETE ON amsterdam_header_queue TO popcatscan_indexer;
+GRANT SELECT ON system_addresses TO popcatscan_api;

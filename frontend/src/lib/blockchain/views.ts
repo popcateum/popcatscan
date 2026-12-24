@@ -136,6 +136,18 @@ export const views = {
       validatorAmount,
     ],
   },
+  txsBuilderRequests: {
+    kind: 'builder-requests',
+    title: 'Builder Requests',
+    singular: 'builder request',
+    plural: 'builder requests',
+    columns: [
+      tx, height, time, column('event', 'Request'), column('from', 'Tx sender', 'address'),
+      column('publicKey', 'Builder public key', 'hash'), validatorAmount,
+      column('sourceAddress', 'Exit source', 'address'),
+      column('withdrawalCredentials', 'Withdrawal credentials', 'hash'),
+    ],
+  },
   txsBeaconWithdrawal: {
     kind: 'withdrawals',
     title: 'Beacon Withdrawals',
@@ -145,7 +157,7 @@ export const views = {
       column('index', 'Withdrawal Index', 'number'),
       height,
       time,
-      column('validatorIndex', 'Validator Index', 'number'),
+      column('validatorIndex', 'Validator / Builder', 'number'),
       column('to', 'Recipient', 'address'),
       validatorAmount,
     ],

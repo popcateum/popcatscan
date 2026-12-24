@@ -22,6 +22,32 @@ pub async fn save(db: &mut PgConnection, height: i64, receipts: &[Receipt]) -> R
     }
 
     crate::more_events::save(db, height, receipts).await?;
+    let native: Vec<_> = receipts
+        .iter()
+        .filter(|r| r.status != Some(false))
+        .flat_map(|r| &r.logs)
+        .filter_map(|l| events::native(l).map(|event| (l, event)))
+        .collect();
+    for page in native.chunks(250) {
+        let mut insert = QueryBuilder::<Postgres>::new(
+            "INSERT INTO native_transfers
+            (tx_hash, log_index, block_number, from_address, to_address, amount) ",
+        );
+        insert.push_values(page, |mut row, (log, (from, to, value))| {
+            row.push_bind(log.transaction_hash.to_string())
+                .push_bind(log.log_index)
+                .push_bind(height)
+                .push_bind(address(*from))
+                .push_bind(address(*to))
+                .push_bind(value.to_string())
+                .push_unseparated("::text::numeric");
+        });
+        insert
+            .push(" ON CONFLICT DO NOTHING")
+            .build()
+            .execute(&mut *db)
+            .await?;
+    }
     let mut contracts = BTreeMap::new();
     let mut transfers = Vec::new();
     let mut trades = Vec::new();
@@ -182,4 +208,89 @@ pub async fn refresh_metadata(pool: &PgPool, node: &Node) -> Result<()> {
         .await?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod amsterdam_tests {
+    use super::*;
+    use serde_json::json;
+
+    const SYSTEM: &str = "0xfffffffffffffffffffffffffffffffffffffffe";
+
+    async fn fixture(db: &PgPool) -> Result<()> {
+        sqlx::query("INSERT INTO blocks(number,hash,parent_hash,timestamp,miner,gas_used,gas_limit,transaction_count,base_fee_per_gas)
+            VALUES (9314416,'0x'||repeat('1',64),'0x'||repeat('0',64),1798109616,'0x'||repeat('a',40),183600,60000000,1,7)")
+            .execute(db).await?;
+        sqlx::query("INSERT INTO transactions(hash,block_number,transaction_index,from_address,to_address,value,gas,status,gas_used,input)
+            VALUES ('0x'||repeat('2',64),9314416,0,'0x'||repeat('a',40),'0x'||repeat('b',40),2026000000000000000000,207391,true,204600,'0x')")
+            .execute(db).await?;
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[ignore = "requires isolated PostgreSQL"]
+    async fn amsterdam_migrates_only_system_logs(pool: PgPool) -> Result<()> {
+        for sql in [
+            include_str!("../../../migrations/0001_explorer.sql"),
+            include_str!("../../../migrations/0003_tokens.sql"),
+        ] {
+            sqlx::raw_sql(sql).execute(&pool).await?;
+        }
+        fixture(&pool).await?;
+        for (index, contract) in [SYSTEM, "0x1111111111111111111111111111111111111111"]
+            .iter()
+            .enumerate()
+        {
+            sqlx::query("INSERT INTO tokens(address,standard) VALUES ($1,'ERC-20')")
+                .bind(contract)
+                .execute(&pool)
+                .await?;
+            sqlx::query("INSERT INTO token_transfers(tx_hash,log_index,block_number,contract_address,from_address,to_address,amount)
+                 SELECT hash,$1,block_number,$2,from_address,to_address,value FROM transactions")
+                .bind(index as i64).bind(contract).execute(&pool).await?;
+        }
+        sqlx::raw_sql(include_str!(
+            "../../../migrations/0032_native_transfers.sql"
+        ))
+        .execute(&pool)
+        .await?;
+        let counts: (i64, i64, i64, String) = sqlx::query_as(
+            "SELECT (SELECT count(*) FROM tokens),(SELECT count(*) FROM token_transfers),
+            count(*),sum(amount)::text FROM native_transfers",
+        )
+        .fetch_one(&pool)
+        .await?;
+        assert_eq!(counts, (1, 1, 1, "2026000000000000000000".into()));
+        Ok(())
+    }
+
+    #[sqlx::test]
+    #[ignore = "requires isolated PostgreSQL"]
+    async fn amsterdam_live_and_reorg(pool: PgPool) -> Result<()> {
+        fixture(&pool).await?;
+        let hash = format!("0x{}", "2".repeat(64));
+        let block = format!("0x{}", "1".repeat(64));
+        let receipt = serde_json::from_value(
+            json!({"transactionHash":hash,"transactionIndex":"0x0","blockHash":block,
+            "status":"0x1","gasUsed":"0x31f38","logs":[{"transactionHash":hash,"transactionIndex":"0x0","blockHash":block,
+                "blockNumber":"0x8e2070","logIndex":"0x0","address":SYSTEM,"data":format!("0x{:064x}",2026000000000000000000u128),
+                "topics":["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                format!("0x{}{}","0".repeat(24),"a".repeat(40)),format!("0x{}{}","0".repeat(24),"b".repeat(40))]}]}),
+        )?;
+        let mut db = pool.acquire().await?;
+        save(&mut db, 9314416, &[receipt]).await?;
+        let count = || {
+            sqlx::query_scalar::<_, i64>("SELECT count(*) FROM native_transfers").fetch_one(&pool)
+        };
+        assert_eq!(count().await?, 1);
+        assert_eq!(
+            sqlx::query_scalar::<_, i64>("SELECT count(*) FROM tokens")
+                .fetch_one(&pool)
+                .await?,
+            0
+        );
+        sqlx::query("DELETE FROM blocks").execute(&pool).await?;
+        assert_eq!(count().await?, 0);
+        Ok(())
+    }
 }

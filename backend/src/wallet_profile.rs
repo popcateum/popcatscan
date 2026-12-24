@@ -201,7 +201,7 @@ async fn profile(State(cfg): State<Config>, Path(raw): Path<String>) -> Result<J
     Ok(Json(json!({
         "address": address.address, "checksumAddress": checksum,
         "transactionCount": address.transaction_count,
-        "verifiedContract": address.verified_contract, "tokenStandard": address.token_standard,
+        "systemLabel": address.system_label, "verifiedContract": address.verified_contract, "tokenStandard": address.token_standard,
         "contractCreator": creator, "tokenTracker": tracker,
         "chainId": chain_id, "chainName": coverage.chain_name.unwrap_or(cfg.chain_name),
         "dataMode": mode, "blockNumber": coverage.block_number, "fromGenesis": coverage.from_genesis,

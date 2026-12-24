@@ -27,8 +27,26 @@
     })),
   );
   let tab = $state('Gas Guzzlers'),
-    limit = $state<number | undefined>(21000),
+    limit = $state<number | undefined>(),
     auto = $state(true);
+  let sender = $state(''), recipient = $state(''), amount = $state('1');
+  let message = $state(''), busyEstimate = $state(false);
+  async function simulate(event: SubmitEvent) {
+    event.preventDefault();
+    busyEstimate = true;
+    limit = undefined;
+    message = 'Estimating…';
+    try {
+      const [whole, fraction = ''] = amount.split('.');
+      const wei = BigInt(whole + fraction.padEnd(18,'0')).toString();
+      const res = await fetch('/gastracker/estimate?' + new URLSearchParams({from:sender,to:recipient,wei}));
+      if (!res.ok) throw new Error();
+      limit = (await res.json()).gas;
+      message = 'Estimated at the latest block. You can adjust the gas limit below.';
+    } catch {
+      message = 'Estimate unavailable. Check the addresses, amount and sender balance, or enter a gas limit manually.';
+    } finally { busyEstimate = false; }
+  }
   let graph = $state('Heatmap');
   const estimate = (units: number, index: number) =>
     quote?.quotes
@@ -180,8 +198,15 @@
         </div>
       </header>
       {#if tab === 'Gas Calculator'}<div class="x-body">
+          <form onsubmit={simulate} class="x-toolbar" oninput={() => { limit = undefined; message = ''; }}>
+            <label>From <input required pattern={'0x[0-9a-fA-F]{40}'} placeholder="0x…" disabled={busyEstimate} bind:value={sender}/></label>
+            <label>To <input required pattern={'0x[0-9a-fA-F]{40}'} placeholder="0x…" disabled={busyEstimate} bind:value={recipient}/></label>
+            <label>Amount ({symbol}) <input required pattern={'[0-9]{1,60}([.][0-9]{1,18})?'} disabled={busyEstimate} bind:value={amount}/></label>
+            <button type="submit" disabled={busyEstimate}>Estimate transfer</button>
+          </form>
+          <p aria-live="polite">{message}</p>
           <label class="x-toolbar">
-            Gas limit <input type="number" min="0" max="1000000000" bind:value={limit} />
+            Gas limit <input type="number" min="0" max="4294967295" bind:value={limit} />
           </label>
           <div class="fees">
             {#each speeds as s, i}<div>
@@ -190,7 +215,7 @@
                   limit != null &&
                   Number.isSafeInteger(limit) &&
                   limit >= 0 &&
-                  limit <= 1000000000
+                  limit <= 4294967295
                     ? assetUnits((BigInt(quote.quotes[i]) * BigInt(limit)).toString(), 18) +
                       ' ' +
                       symbol

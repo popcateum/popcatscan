@@ -56,6 +56,8 @@ fn header_fields(block: &Value, height: i64, hash: &str) -> Read<Value> {
         })
         .map(|s| format!("0x{s}"));
     Ok(json!({
+        "slotNumber": decimal(&block["slotNumber"]).ok(),
+        "blockAccessListHash": hex_id(&block["blockAccessListHash"],64).ok(),
         "size": decimal(&block["size"]).ok(), "difficulty": decimal(&block["difficulty"]).ok(),
         "totalDifficulty": decimal(&block["totalDifficulty"]).ok(), "extraData": extra,
         "nonce": hex_id(&block["nonce"],16).ok(), "stateRoot": hex_id(&block["stateRoot"],64).ok(),
@@ -74,6 +76,13 @@ mod tests {
         assert_eq!(header["size"], "540");
         assert_eq!(header["nonce"], "0x0000000000000042");
         assert!(header["difficulty"].is_null());
+        assert!(header["slotNumber"].is_null());
+        let mut next = block.clone();
+        next["slotNumber"] = json!("0x582fd");
+        next["blockAccessListHash"] = json!(hash);
+        let fields = header_fields(&next, 0, &hash).unwrap();
+        assert_eq!(fields["slotNumber"], "361213");
+        assert_eq!(fields["blockAccessListHash"], hash);
         assert!(header_fields(&block, 1, &hash).is_err());
         assert!(header_fields(&block, 0, &format!("0x{}", "cd".repeat(32))).is_err());
     }

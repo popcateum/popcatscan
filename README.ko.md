@@ -232,3 +232,14 @@ Rust와 Node.js 개발 환경에서는 다음 명령으로 백엔드와 프론�
 cargo test --locked --manifest-path backend/Cargo.toml
 (cd frontend && npm ci && npm run check && npm run build)
 ```
+
+## Amsterdam 적용과 기존 데이터 복구
+
+Popcateum 메인넷은 9,305,523번 블록부터 Amsterdam 규칙을 사용한다. `/native-transfers`는 시스템 주소의 EIP-7708 로그 한 건을 한 행으로 표시한다. 같은 송금을 거래 금액과 내부 호출에서도 볼 수 있으므로 세 목록의 합계를 더하지 않는다. 블록 사용률은 헤더의 `gasUsed`를 사용한다. 기본 수수료 소각량은 영수증 합계 `chargedGas`에 `baseFeePerGas`를 곱한다. 영수증이 부족하면 합계를 비워 둔다.
+
+1. PopcornScan을 먼저 업데이트한다. 웹 서버의 `POPCORNSCAN_URL` 기본값은 `https://popcornscan.popcateum.org`다. 별도 배포에서는 PopcornScan 웹 서비스의 루트 URL을 설정한다. 접근 목록은 실행 블록 해시, 슬롯, RLP의 Keccak 해시를 모두 확인한 뒤 표시한다.
+2. 기존 DB를 백업하고 이전 인덱서의 쓰기를 중지한다. 기존 Compose 프로젝트와 볼륨을 유지한 채 `docker compose --profile live up -d --build`로 마이그레이션, API, 인덱서, 웹을 함께 갱신한다. 수동 배포에서는 스키마 소유자로 `popcatscan migrate --service-roles`를 실행한다.
+3. 0032는 시스템 주소의 ERC-20 오분류 행을 트랜잭션 해시와 로그 순번 그대로 `native_transfers`로 옮긴다. 0033은 Amsterdam 헤더를, 0034는 Popsicle 시점부터 거래가 있는 블록의 프로토콜 기록을 다시 수집한다. 0035는 메인넷 시스템 주소 검색과 라벨을 제공한다. 새 블록은 수집 시 바로 처리한다.
+4. `SELECT count(*) FROM amsterdam_header_queue`로 남은 헤더를 확인한다. `SELECT count(*) FROM blockchain_backfill_queue`는 기존 백필까지 포함한다. 복구 중에는 일부 링크와 빌더 요청이 누락될 수 있다.
+
+검증 예시로 블록 9,314,416은 슬롯 361,213에 대응한다. 헤더 가스는 183,600, 영수증 가스는 204,600, 기본 수수료 합계는 1,432,200 wei다. `/txsBuilderRequests`는 예치와 종료가 큐에 들어간 내역이다. 실제 합의 처리 여부는 공개키 링크로 PopcornScan에서 확인한다.

@@ -248,6 +248,8 @@ fn archive_blocks(path: &Path, start: i64, end: i64) -> Result<Vec<(RpcBlock, bo
             uncle_headers: uncles.into_iter().map(Some).collect(),
             withdrawals: withdrawals_root.map(|_| Vec::new()),
             withdrawals_root,
+            block_access_list_hash: fields.get(21).map(|v| hash(v)).transpose()?,
+            slot_number: fields.get(22).map(|v| uint(v).map(U64::from)).transpose()?,
             blob_gas_used: fields.get(17).map(|v| uint(v).map(U64::from)).transpose()?,
         };
         blocks.push((block, has_body));
@@ -277,6 +279,8 @@ mod tests {
             assert_eq!(block.base_fee_per_gas, live.base_fee_per_gas);
             assert_eq!(block.withdrawals_root, live.withdrawals_root);
             assert_eq!(block.blob_gas_used, live.blob_gas_used);
+            assert_eq!(block.slot_number, live.slot_number);
+            assert_eq!(block.block_access_list_hash, live.block_access_list_hash);
             assert_eq!(block.uncles, live.uncles);
             for (a, b) in block.uncle_headers.iter().zip(&live.uncle_headers) {
                 let (a, b) = (a.as_ref().unwrap(), b.as_ref().unwrap());

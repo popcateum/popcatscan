@@ -50,10 +50,12 @@
       sections: [
         [
           ['Transactions', '/txs'],
+          ['Native Transfers', '/native-transfers'],
           ['Pending Transactions', '/txsPending'],
           ['Contract Internal Transactions', '/txsInternal'],
           ['Cross-Chain Transactions', '/txCrossChain'],
           ['Beacon Deposits', '/txsBeaconDeposit'],
+          ['Builder Requests', '/txsBuilderRequests'],
           ['Beacon Withdrawals', '/txsBeaconWithdrawal'],
           ['View Blobs', '/txsBlobs'],
           ['AA Transactions', '/txsAA'],

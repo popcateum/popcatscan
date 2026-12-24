@@ -79,7 +79,7 @@
             {/if}
           {/each}
         </svg>
-        <h1>{kind}</h1>
+        <h1>{data.account.systemLabel ?? kind}</h1>
       </div>
       <div class="address-line">
         <span class="address">{displayAddress}</span>
@@ -282,6 +282,13 @@
     </section>
   </div>
 
+  <div class="explorer-toolbar"><a href={'/native-transfers?address=' + address}>Native {symbol} transfers</a>
+    {#if data.account.systemLabel === 'Protocol system address'}
+      <a href="/native-transfers">All protocol transfer logs</a>
+    {:else if data.account.systemLabel?.startsWith('Builder')}
+      <a href="https://popcornscan.popcateum.org/builders?tab=requests">Builder requests on PopcornScan</a>
+    {/if}
+  </div>
   <WalletNav {address} tab={data.tab} verified={data.account.verifiedContract} {isContract} />
   <WalletActivity {data} />
 </div>

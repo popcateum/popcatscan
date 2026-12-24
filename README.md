@@ -153,3 +153,9 @@ Run the backend tests and frontend checks from the repository root. The Dockerfi
 cargo test --locked --manifest-path backend/Cargo.toml
 (cd frontend && npm ci && npm run check && npm run build)
 ```
+
+## Amsterdam
+
+Back up the database and stop the old indexer before running migrations 0032–0035 with the existing service roles. Restart the API, indexer and web together. The migration moves EIP-7708 logs out of ERC-20 history. The indexer repairs Popcateum headers from block 9,305,523 and replays transaction-bearing blocks from Popsicle for builder requests. Keep the existing volume. Monitor `amsterdam_header_queue` and `blockchain_backfill_queue`.
+
+Use `/native-transfers` for protocol transfers and `/txsBuilderRequests` for queued builder requests. Block utilization uses header gas. Base fee totals use gas charged in receipts. Deploy the updated PopcornScan first and set `POPCORNSCAN_URL` to its web origin if different from `https://popcornscan.popcateum.org`. Access lists are checked against the canonical execution header before display.

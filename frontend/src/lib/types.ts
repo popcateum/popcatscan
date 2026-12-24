@@ -6,6 +6,9 @@ export interface Block {
   miner: string;
   gasUsed: number;
   gasLimit: number;
+  slotNumber: number | null;
+  blockAccessListHash: string | null;
+  chargedGas: number | null;
   transactionCount: number;
   baseFeePerGas: string | null;
 }
@@ -33,6 +36,7 @@ export interface PageResult<T> {
   total: number;
 }
 export interface AddressInfo {
+  systemLabel?: string | null;
   verifiedContract: boolean;
   tokenStandard?: string | null;
   address: string;
@@ -54,4 +58,13 @@ export interface Overview {
   history: Day[];
   latestBlocks: Block[];
   latestTransactions: Tx[];
+}
+
+export interface NativeTransfer {
+  hash: string;
+  blockNumber: number;
+  logIndex: number;
+  from: string;
+  to: string;
+  amount: string;
 }

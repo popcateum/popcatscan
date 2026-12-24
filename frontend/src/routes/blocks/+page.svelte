@@ -84,7 +84,11 @@
           <tbody>
             {#each data.result.items as block (block.hash)}
               <tr>
-                <td><a href={'/block/' + block.number}>{block.number}</a></td>
+                <td><a href={'/block/' + block.number}>{block.number}</a>
+                  {#if block.slotNumber != null && data.overview?.chainId === 1213}
+                    <br/><small><a href={'https://popcornscan.popcateum.org/blocks/' + block.slotNumber}>Slot {block.slotNumber}</a></small>
+                  {/if}
+                </td>
                 <td title={datetime(block.timestamp)}>
                   {absolute ? datetime(block.timestamp) : age(block.timestamp, data.now)}
                 </td>
@@ -117,9 +121,9 @@
                   {block.baseFeePerGas === null ? '—' : units(block.baseFeePerGas, 9) + ' Gwei'}
                 </td>
                 {#if showBurn}<td class="explorer-right">
-                    {block.baseFeePerGas === null
+                    {block.baseFeePerGas === null || block.chargedGas == null
                       ? '—'
-                      : units(String(BigInt(block.gasUsed) * BigInt(block.baseFeePerGas)), 18, 8)}
+                      : units(String(BigInt(block.chargedGas) * BigInt(block.baseFeePerGas)), 18)}
                   </td>{/if}
               </tr>
             {/each}

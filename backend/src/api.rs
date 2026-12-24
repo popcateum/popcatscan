@@ -30,6 +30,7 @@ pub fn router(config: Config) -> Router {
         .route("/api/block/{id}", get(block))
         .route("/api/block/{id}/transactions", get(block_transactions))
         .route("/api/transactions", get(transactions))
+        .route("/api/native-transfers", get(native_transfers))
         .route("/api/tx/{hash}", get(transaction))
         .route("/api/address/{address}", get(address))
         .route(
@@ -223,7 +224,10 @@ fn is_height(id: &str) -> bool {
 
 pub(crate) const BLOCK_FIELDS: &str =
     "SELECT number, hash, parent_hash, timestamp, miner, gas_used, gas_limit,
-    transaction_count, base_fee_per_gas::text FROM blocks";
+    transaction_count, base_fee_per_gas::text, slot_number, block_access_list_hash,
+    CASE WHEN transaction_count=0 THEN 0 ELSE
+      (SELECT CASE WHEN count(t.gas_used)=blocks.transaction_count THEN sum(t.gas_used)::bigint END
+       FROM transactions t WHERE t.block_number=blocks.number) END AS charged_gas FROM blocks";
 
 async fn find_block(connection: &mut PgConnection, id: &str) -> Result<Block> {
     let mut query = QueryBuilder::new(BLOCK_FIELDS);
@@ -511,6 +515,48 @@ async fn block_transactions(
     Ok(window.response(items, block.transaction_count))
 }
 
+#[derive(Deserialize)]
+struct NativeFilter {
+    address: Option<String>,
+    tx: Option<String>,
+}
+
+async fn native_transfers(
+    State(cfg): State<Config>,
+    Query(q): Query<NativeFilter>,
+    Query(page): Query<Pagination>,
+) -> Result<Json<Page<Value>>> {
+    let address = q
+        .address
+        .as_deref()
+        .map(|v| normalize_hex(v, 40))
+        .transpose()?;
+    let hash = q.tx.as_deref().map(|v| normalize_hex(v, 64)).transpose()?;
+    let w = page.window()?;
+    let mut db = snapshot(&cfg.db).await?;
+    let filter =
+        " FROM native_transfers n WHERE ($1::text IS NULL OR n.from_address=$1 OR n.to_address=$1)
+                    AND ($2::text IS NULL OR n.tx_hash=$2)";
+    let total = sqlx::query_scalar(&format!("SELECT count(*) {filter}"))
+        .bind(&address)
+        .bind(&hash)
+        .fetch_one(&mut *db)
+        .await?;
+    let items = sqlx::query_scalar(&format!(
+        "SELECT jsonb_build_object('hash',n.tx_hash,'blockNumber',n.block_number,
+        'logIndex',n.log_index,'from',n.from_address,'to',n.to_address,'amount',n.amount::text)
+        {filter} ORDER BY block_number DESC,log_index DESC,tx_hash LIMIT $3 OFFSET $4"
+    ))
+    .bind(address)
+    .bind(hash)
+    .bind(w.size)
+    .bind(w.offset)
+    .fetch_all(&mut *db)
+    .await?;
+    db.commit().await?;
+    Ok(w.response(items, total))
+}
+
 async fn transaction(
     State(cfg): State<Config>,
     Path(hash): Path<String>,
@@ -519,8 +565,22 @@ async fn transaction(
     let mut db = snapshot(&cfg.db).await?;
     let record = find_tx(&mut db, &hash).await?.ok_or(ApiError::Missing)?;
     let protocols = crate::blockchain::protocols(&mut db, record.block_number, Some(&hash)).await?;
+    let system_label = system_label(&mut db, record.to.as_deref()).await?;
     db.commit().await?;
-    Ok(Json(crate::blockchain::Details { record, protocols }))
+    Ok(Json(crate::blockchain::Details {
+        record,
+        protocols,
+        system_label,
+    }))
+}
+
+async fn system_label(db: &mut PgConnection, id: Option<&str>) -> Result<Option<String>> {
+    Ok(
+        sqlx::query_scalar("SELECT name FROM system_addresses WHERE address=$1")
+            .bind(id)
+            .fetch_optional(db)
+            .await?,
+    )
 }
 
 pub(crate) async fn find_address(
@@ -530,9 +590,11 @@ pub(crate) async fn find_address(
 ) -> Result<Address> {
     let count = tx_count(db, &TxFilter::Address(&id, AddressDirection::All)).await?;
     let verified_contract = crate::blockchain_live::is_verified_contract(db, &id).await?;
-    if require_known && count == 0 && !verified_contract {
+    let system_label = system_label(db, Some(&id)).await?;
+    if require_known && count == 0 && !verified_contract && system_label.is_none() {
         let is_known: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM blocks WHERE miner = $1)
+                    OR EXISTS(SELECT FROM native_transfers WHERE from_address=$1 OR to_address=$1)
                     OR EXISTS(SELECT 1 FROM token_transfers WHERE contract_address = $1)
                     OR EXISTS(SELECT 1 FROM token_transfers WHERE from_address = $1)
                     OR EXISTS(SELECT 1 FROM token_transfers WHERE to_address = $1)
@@ -556,6 +618,7 @@ pub(crate) async fn find_address(
     .fetch_optional(db)
     .await?;
     Ok(Address {
+        system_label,
         verified_contract,
         token_standard,
         address: id,

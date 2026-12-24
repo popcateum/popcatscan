@@ -17,6 +17,8 @@ pub fn router() -> Router<Config> {
 pub(crate) struct Details<T> {
     #[serde(flatten)]
     pub record: T,
+    #[serde(rename = "systemLabel")]
+    pub system_label: Option<String>,
     pub protocols: Vec<String>,
 }
 
@@ -65,8 +67,11 @@ impl Coverage {
             "deposits" => {
                 "Deposit events from the configured beacon deposit contracts. The amount is recorded by the execution chain."
             }
+            "builder-requests" => {
+                "Builder deposits and exits queued on the execution layer. Consensus processing can occur later. Search by public key to follow a request."
+            }
             "withdrawals" => {
-                "Validator withdrawals included in execution blocks, with amounts supplied in gwei."
+                "Validator and builder withdrawals included in execution blocks, with amounts supplied in gwei."
             }
             "blobs" => {
                 "Versioned hashes referenced by blob transactions. The execution index stores blob references."
@@ -151,7 +156,7 @@ fn matching_entries<'a>(
     if let Some(id) = identifier {
         query.push(" AND e.data @> ANY(ARRAY(SELECT jsonb_build_object(field,")
             .push_bind(id).push("::text) FROM unnest(ARRAY['txHash','from','to','publicKey',
-            'withdrawalCredentials','depositContract','hash','sender','userOpHash','paymaster','entryPoint',
+            'withdrawalCredentials','sourceAddress','depositContract','hash','sender','userOpHash','paymaster','entryPoint',
             'bundler','authority','delegate','miner','bridge','localToken','remoteToken']) field))");
     }
     query
@@ -202,6 +207,7 @@ async fn list(
         kind.as_str(),
         "cross-chain"
             | "deposits"
+            | "builder-requests"
             | "withdrawals"
             | "blobs"
             | "aa"

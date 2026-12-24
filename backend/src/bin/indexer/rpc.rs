@@ -82,6 +82,8 @@ pub struct RpcBlock {
     pub uncle_headers: Vec<Option<Uncle>>,
     pub withdrawals: Option<Vec<Withdrawal>>,
     pub withdrawals_root: Option<alloy_primitives::B256>,
+    pub slot_number: Option<alloy_primitives::U64>,
+    pub block_access_list_hash: Option<alloy_primitives::B256>,
     pub blob_gas_used: Option<alloy_primitives::U64>,
 }
 
@@ -145,7 +147,10 @@ pub struct Receipt {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Header {
+    slot_number: Option<alloy_primitives::U64>,
+    block_access_list_hash: Option<alloy_primitives::B256>,
     #[serde(deserialize_with = "quantity")]
     number: i64,
     hash: String,
@@ -237,6 +242,23 @@ impl Node {
     }
 
     pub async fn hash(&self, height: i64) -> Result<String> {
+        Ok(self.header(height).await?.hash.to_ascii_lowercase())
+    }
+
+    pub async fn amsterdam_fields(&self, height: i64, hash: &str) -> Result<(i64, String)> {
+        let header = self.header(height).await?;
+        ensure!(
+            header.hash.eq_ignore_ascii_case(hash),
+            "header hash changed"
+        );
+        let slot = header.slot_number.context("missing slot number")?;
+        let root = header
+            .block_access_list_hash
+            .context("missing block access list hash")?;
+        Ok((i64::try_from(slot)?, root.to_string()))
+    }
+
+    async fn header(&self, height: i64) -> Result<Header> {
         let header: Header = self
             .call(
                 "eth_getBlockByNumber",
@@ -247,7 +269,7 @@ impl Node {
             header.number == height,
             "node returned the wrong header height"
         );
-        Ok(header.hash.to_ascii_lowercase())
+        Ok(header)
     }
 
     pub(super) async fn observed_header(

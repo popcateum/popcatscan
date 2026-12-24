@@ -11,6 +11,9 @@ pub struct Block {
     pub miner: String,
     pub gas_used: i64,
     pub gas_limit: i64,
+    pub slot_number: Option<i64>,
+    pub block_access_list_hash: Option<String>,
+    pub charged_gas: Option<i64>,
     pub transaction_count: i64,
     pub base_fee_per_gas: Option<String>,
 }
@@ -38,6 +41,7 @@ pub struct Tx {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Address {
+    pub system_label: Option<String>,
     pub address: String,
     pub verified_contract: bool,
     pub token_standard: Option<String>,

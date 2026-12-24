@@ -173,12 +173,12 @@ pub(super) async fn gas(State(cfg): State<Config>) -> Result<Json<Value>> {
         FROM latest b JOIN transactions t ON t.block_number=b.number WHERE t.gas_price IS NOT NULL GROUP BY b.number,b.timestamp ORDER BY b.number DESC").fetch_all(&mut *db).await?;
     // Bound the estimate to a concrete sample of successful, mined transactions.
     let actions: Vec<Value> = sqlx::query_scalar("WITH recent AS MATERIALIZED (
-        SELECT hash,to_address,gas_used,left(input,10) AS method FROM transactions
+        SELECT hash,to_address,value,gas_used,left(input,10) AS method FROM transactions
         WHERE status AND gas_used>0 ORDER BY block_number DESC,transaction_index DESC LIMIT 1000
     ), categorized AS (
         SELECT CASE
            WHEN r.to_address IS NULL THEN 'Contract deployment'
-           WHEN r.method='0x' AND r.gas_used=21000 THEN 'Native transfer'
+           WHEN r.method='0x' AND r.value>0 THEN 'Native transfer'
            WHEN t.standard='ERC-20' AND r.method='0xa9059cbb' THEN 'ERC-20 transfer'
            WHEN t.standard='ERC-20' AND r.method='0x095ea7b3' THEN 'Token approval'
            WHEN t.standard='ERC-721' AND r.method IN ('0x23b872dd','0x42842e0e','0xb88d4fde') THEN 'NFT transfer'

@@ -276,6 +276,7 @@ async fn workers(pool: &PgPool, active: &Active) {
         }
     };
     tokio::join!(
+        store::repair_headers(pool, node),
         fill_more_events,
         follow_chain,
         fill_history,

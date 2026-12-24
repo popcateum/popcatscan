@@ -163,6 +163,8 @@ async fn insert_headers(db: &mut PgConnection, blocks: &[BatchItem]) -> Result<(
     let mut tx_counts = Vec::with_capacity(blocks.len());
     let mut base_fees = Vec::with_capacity(blocks.len());
     let mut withdrawals = Vec::with_capacity(blocks.len());
+    let mut slots = Vec::with_capacity(blocks.len());
+    let mut access_hashes = Vec::with_capacity(blocks.len());
     let mut blobs = Vec::with_capacity(blocks.len());
     for (block, _) in blocks {
         numbers.push(block.number);
@@ -175,16 +177,18 @@ async fn insert_headers(db: &mut PgConnection, blocks: &[BatchItem]) -> Result<(
         tx_counts.push(block.transactions.len() as i64);
         base_fees.push(block.base_fee_per_gas.as_deref());
         withdrawals.push(block.withdrawals.is_some() || block.withdrawals_root.is_some());
+        slots.push(block.slot_number.map(i64::try_from).transpose()?);
+        access_hashes.push(block.block_access_list_hash.map(|h| h.to_string()));
         blobs.push(block.blob_gas_used.is_some());
     }
     sqlx::query("INSERT INTO blocks(number,hash,parent_hash,timestamp,miner,gas_used,gas_limit,
-        transaction_count,base_fee_per_gas,withdrawals_enabled,blobs_enabled)
-        SELECT number,hash,parent_hash,timestamp,miner,gas_used,gas_limit,tx_count,fee::numeric,withdrawals,blobs
+        transaction_count,base_fee_per_gas,withdrawals_enabled,blobs_enabled,slot_number,block_access_list_hash)
+        SELECT number,hash,parent_hash,timestamp,miner,gas_used,gas_limit,tx_count,fee::numeric,withdrawals,blobs,slot,access_hash
         FROM unnest($1::bigint[],$2::text[],$3::text[],$4::bigint[],$5::text[],$6::bigint[],
-             $7::bigint[],$8::bigint[],$9::text[],$10::bool[],$11::bool[])
-        AS headers(number,hash,parent_hash,timestamp,miner,gas_used,gas_limit,tx_count,fee,withdrawals,blobs)")
+             $7::bigint[],$8::bigint[],$9::text[],$10::bool[],$11::bool[],$12::bigint[],$13::text[])
+        AS headers(number,hash,parent_hash,timestamp,miner,gas_used,gas_limit,tx_count,fee,withdrawals,blobs,slot,access_hash)")
         .bind(numbers).bind(hashes).bind(parents).bind(times).bind(miners)
-        .bind(gas_used).bind(gas_limits).bind(tx_counts).bind(base_fees).bind(withdrawals).bind(blobs)
+        .bind(gas_used).bind(gas_limits).bind(tx_counts).bind(base_fees).bind(withdrawals).bind(blobs).bind(slots).bind(access_hashes)
         .execute(db).await?;
     Ok(())
 }

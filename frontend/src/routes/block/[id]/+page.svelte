@@ -18,6 +18,8 @@
   const gasPercent = $derived(b.gasLimit > 0 ? (b.gasUsed / b.gasLimit) * 100 : 0);
   const path = $derived('/block/' + b.number);
   type Header = {
+    slotNumber: string | null;
+    blockAccessListHash: string | null;
     size: string | null;
     difficulty: string | null;
     totalDifficulty: string | null;
@@ -28,6 +30,8 @@
     nonce: string | null;
   };
   let header = $state<Header | null | undefined>();
+  const slot = $derived(b.slotNumber ?? header?.slotNumber);
+  const accessHash = $derived(b.blockAccessListHash ?? header?.blockAccessListHash);
   const roots = [
     ['stateRoot', 'State Root'],
     ['transactionsRoot', 'Transactions Root'],
@@ -176,7 +180,7 @@
           </div>{/if}
         <div class="explorer-row-rule">
           <dt>
-            <FieldLabel name="Gas Used" help="Total gas consumed by transactions in this block." />
+            <FieldLabel name="Gas Used" help="Block capacity used. Amsterdam takes the larger of execution gas and state gas totals." />
           </dt>
           <dd>
             {num(b.gasUsed)} <span class="explorer-muted">({gasPercent.toFixed(2)}%)</span><span
@@ -187,6 +191,23 @@
             </span>
           </dd>
         </div>
+        {#if b.chargedGas != null && (slot != null || b.chargedGas !== b.gasUsed)}
+          <div><dt>Gas Charged</dt><dd>{num(b.chargedGas)} across {num(b.transactionCount)} {b.transactionCount === 1 ? "transaction" : "transactions"}</dd></div>
+        {/if}
+        {#if slot != null}
+          <div><dt>Beacon Slot</dt><dd>
+            {#if data.overview?.chainId === 1213}
+              <a href={'https://popcornscan.popcateum.org/blocks/' + slot}>{slot}</a>
+            {:else}{slot}{/if} · Amsterdam
+          </dd></div>
+        {/if}
+        {#if accessHash}
+          <div><dt>Block Access List Hash</dt><dd>
+            <span class="explorer-code">{accessHash}</span>
+            <CopyButton value={accessHash} label="block access list hash"/>
+            {#if data.overview?.chainId === 1213}<a href={'/block/' + b.hash + '/access-list'}>View access list</a>{/if}
+          </dd></div>
+        {/if}
         <div>
           <dt><FieldLabel name="Gas Limit" help="Maximum gas allowed in this block." /></dt>
           <dd>{num(b.gasLimit)}</dd>
@@ -202,10 +223,10 @@
             <dt>
               <FieldLabel
                 name="Base Fee Total"
-                help="The base fee multiplied by the amount of gas consumed."
+                help="Base fee per gas multiplied by the sum of receipt gas after refunds."
               />
             </dt>
-            <dd>{units((BigInt(b.baseFeePerGas) * BigInt(b.gasUsed)).toString(), 18)} {symbol}</dd>
+            <dd>{#if b.chargedGas != null}{units((BigInt(b.baseFeePerGas) * BigInt(b.chargedGas)).toString(), 18)} {symbol}{:else}Receipts unavailable{/if}</dd>
           </div>
         {/if}
       </dl>

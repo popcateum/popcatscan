@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import CopyButton from '#lib/detail/CopyButton.svelte';
   import { age, datetime, short, units } from '#lib/detail/format.ts';
   import { currencySymbol } from '#lib/network.ts';
@@ -41,6 +42,14 @@
   {grouped(String(rank))}
 {:else if value == null || raw === ''}
   <span class="explorer-muted">{col.key === 'to' && row.pool ? 'Contract creation' : '—'}</span>
+{:else if col.key === 'publicKey' && row.event && /^0x[0-9a-f]{96}$/i.test(raw) && page.data.overview?.chainId === 1213}
+  <a href={'https://popcornscan.popcateum.org/builders?tab=requests&q=' + raw} title={raw}>{short(raw)}</a>
+  <CopyButton value={raw} label={col.label} />
+{:else if col.key === 'validatorIndex' && isQuantity && (BigInt(raw) & (1n << 40n)) !== 0n}
+  {@const builder = String(BigInt(raw) & ~(1n << 40n))}
+  {#if page.data.overview?.chainId === 1213}
+    <a href={'https://popcornscan.popcateum.org/builders?id=' + builder}>Builder #{builder}</a>
+  {:else}Builder #{builder}{/if}
 {:else if col.display === 'timestamp' && Number.isFinite(seconds)}
   <span title={datetime(seconds)}>{absolute ? datetime(seconds) : age(seconds, now)}</span>
 {:else if col.display === 'success'}

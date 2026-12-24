@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { ArrowRightLeft, Box, Clock3 } from '@lucide/svelte';
+  import NativeTransfers from '#lib/detail/NativeTransfers.svelte';
   import AssetEvents from '#lib/detail/AssetEvents.svelte';
   import ProtocolLinks from '#lib/detail/ProtocolLinks.svelte';
   import type { PageData } from './$types';
@@ -26,6 +27,7 @@
     data.overview?.latestBlock == null ? null : data.overview.latestBlock - tx.blockNumber + 1,
   );
   const path = $derived('/tx/' + tx.hash);
+  const nativeOpen = $derived(data.native.total > 0 && page.url.searchParams.get('tab') === 'native');
   const eventsOpen = $derived(
     data.events.total > 0 &&
       (page.url.searchParams.get('tab') === 'transfers' || page.url.hash === '#eventlog'),
@@ -40,7 +42,8 @@
   <RecordNav
     label="Transaction sections"
     items={[
-      { text: 'Overview', href: path, active: !eventsOpen },
+      { text: 'Overview', href: path, active: !eventsOpen && !nativeOpen },
+      ...(data.native.total ? [{text: 'Native ' + symbol + ' Transfers (' + num(data.native.total) + ')',href:path+'?tab=native',active:nativeOpen}] : []),
       ...(data.events.total
         ? [
             {
@@ -52,7 +55,14 @@
         : []),
     ]}
   />
-  {#if eventsOpen}
+  {#if nativeOpen}
+    <section class="explorer-card">
+      <NativeTransfers result={data.native}/>
+      {#if data.native.total > data.native.items.length}
+        <div class="explorer-toolbar"><a href={'/native-transfers?tx=' + tx.hash}>View all native transfers</a></div>
+      {/if}
+    </section>
+  {:else if eventsOpen}
     <AssetEvents events={data.events} filter="tx" subject={tx.hash} />
   {:else}
     <section class="explorer-card action" aria-label="Transaction action">
@@ -61,6 +71,7 @@
         <h2>Transaction Action</h2>
         <p>
           <strong>{action}</strong>
+          {#if tx.systemLabel} · {tx.systemLabel}{/if}
           {#if action === 'Transfer' || tx.value !== '0'}
             <b>{units(tx.value, 18)} {symbol}</b>{/if}
           from

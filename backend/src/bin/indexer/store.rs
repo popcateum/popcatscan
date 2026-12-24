@@ -142,11 +142,13 @@ pub async fn append(
         return Ok(false);
     }
 
-    sqlx::query("INSERT INTO blocks (number,hash,parent_hash,timestamp,miner,gas_used,gas_limit,transaction_count,base_fee_per_gas)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::text::numeric)")
+    sqlx::query("INSERT INTO blocks (number,hash,parent_hash,timestamp,miner,gas_used,gas_limit,transaction_count,base_fee_per_gas,slot_number,block_access_list_hash)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::text::numeric,$10,$11)")
         .bind(block.number).bind(block.hash.to_ascii_lowercase()).bind(block.parent_hash.to_ascii_lowercase())
         .bind(block.timestamp).bind(block.miner.to_ascii_lowercase()).bind(block.gas_used).bind(block.gas_limit)
-        .bind(block.transactions.len() as i64).bind(&block.base_fee_per_gas).execute(&mut *db).await?;
+        .bind(block.transactions.len() as i64).bind(&block.base_fee_per_gas)
+        .bind(block.slot_number.map(i64::try_from).transpose()?)
+        .bind(block.block_access_list_hash.map(|h|h.to_string())).execute(&mut *db).await?;
 
     save_details(&mut db, block, receipts).await?;
     db.commit().await?;
@@ -183,4 +185,64 @@ async fn save_details(db: &mut PgConnection, block: &RpcBlock, receipts: &[Recei
     crate::token_store::save(db, block.number, receipts).await?;
     crate::protocol::save(db, block, receipts).await?;
     Ok(())
+}
+
+// Backfill just the new fields. Read outside the writer lock and only apply a
+// result to the exact canonical hash seen when this job was selected.
+pub async fn repair_headers(pool: &PgPool, node: &crate::rpc::Node) {
+    use tokio::time::{Duration, sleep};
+    loop {
+        match repair_batch(pool, node).await {
+            Ok(false) => return,
+            Ok(true) => sleep(Duration::from_millis(150)).await,
+            Err(e) => {
+                tracing::warn!("Amsterdam header repair deferred: {e:#}");
+                sleep(Duration::from_secs(30)).await;
+            }
+        }
+    }
+}
+
+async fn repair_batch(pool: &PgPool, node: &crate::rpc::Node) -> Result<bool> {
+    use futures_util::{StreamExt, stream};
+    let rows: Vec<Tip> = sqlx::query_as(
+        "SELECT b.number,b.hash FROM amsterdam_header_queue q
+        JOIN blocks b ON b.number=q.block_number WHERE retry_at<=now()
+        ORDER BY retry_at,block_number DESC LIMIT 16",
+    )
+    .fetch_all(pool)
+    .await?;
+    if rows.is_empty() {
+        if !sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT FROM amsterdam_header_queue)")
+            .fetch_one(pool)
+            .await?
+        {
+            return Ok(false);
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+        return Ok(true);
+    }
+    let mut reads = stream::iter(rows)
+        .map(|(n, h)| async move {
+            let fields = node.amsterdam_fields(n, &h).await;
+            (n, h, fields)
+        })
+        .buffer_unordered(3);
+    while let Some((n, hash, fields)) = reads.next().await {
+        match fields {
+            Ok((slot, root)) => {
+                sqlx::query("WITH updated AS (
+                    UPDATE blocks SET slot_number=$3, block_access_list_hash=$4
+                    WHERE number=$1 AND hash=$2 RETURNING number
+                ) DELETE FROM amsterdam_header_queue WHERE block_number IN (SELECT number FROM updated)")
+                    .bind(n).bind(&hash).bind(slot).bind(root).execute(pool).await?;
+            }
+            Err(error) => {
+                tracing::warn!(height = n, "Header repair deferred: {error:#}");
+                sqlx::query("UPDATE amsterdam_header_queue SET retry_at=now()+interval '5 minutes' WHERE block_number=$1")
+                    .bind(n).execute(pool).await?;
+            }
+        }
+    }
+    Ok(true)
 }

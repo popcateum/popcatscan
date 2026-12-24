@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { reportNotices } from '#lib/server/report-notices.ts';
 import type { PageServerLoad } from './$types';
 import type { Asset, TokenProfile } from '#lib/assets/types.ts';
@@ -8,6 +9,8 @@ import { loadStream } from '#lib/server/assets/load.ts';
 import { pageOf } from '#lib/detail/format.ts';
 
 export const load: PageServerLoad = async (event) => {
+  if (event.params.address.toLowerCase() === '0xfffffffffffffffffffffffffffffffffffffffe')
+    redirect(302, '/native-transfers');
   const path = '/token/' + encodeURIComponent(event.params.address.toLowerCase());
   const [asset, profile] = await Promise.all([
     api<Asset>(event.fetch, path), api<TokenProfile | null>(event.fetch, path + '/profile').catch(() => null)

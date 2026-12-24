@@ -6,6 +6,7 @@
     ['/contract-tools/search', 'Search verified source code, contract names, compiler versions and indexed direct deployments.'],
     ['/contract-tools/similar', 'Compare deployed bytecode against verified contracts by address and similarity level.'],
     ['/contract-tools/vyper', 'Compile single-file Vyper source and return ABI and bytecode.', 'POST'],
+    ['/estimate-transfer', 'Estimate a native transfer with from, to and a positive wei amount. No transaction is signed or sent.'],
     ['/more/gas', 'Current fee quotes, sampled quote history, hourly heatmap and gas spenders.'],
     ['/more/dex', 'Indexed swaps and pools recognized by their V2 or V3 events.'],
     ['/more/nodes', 'Peer counts and client observations from the configured RPC node.'],
@@ -34,7 +35,7 @@
     ],
     [
       '/blockchain/{kind}',
-      'Indexed lists for cross-chain, deposits, withdrawals, blobs, aa, authorizations, forks and uncles. Use q for an exact identifier or block number.',
+      'Indexed lists for cross-chain, deposits, builder-requests, withdrawals, blobs, aa, authorizations, forks and uncles. Use q for an exact identifier or block number.',
     ],
     [
       '/tokens',
@@ -44,6 +45,7 @@
       '/token/{address}/holders',
       'Positive indexed token balances, ordered by quantity. Supports page and pageSize.',
     ],
+    ['/native-transfers', 'EIP-7708 protocol logs. Filter with address or tx and paginate with page and pageSize. Amounts are wei strings.'],
     ['/token-transfers', 'Transfer events. Filter by standard, contract, address, tx or tokenId.'],
     ['/token/{address}/profile', 'Approved project description, website and logo URL.'],
     ['/token/{address}/logo', 'Approved project logo as a static WebP image.'],
@@ -80,7 +82,7 @@
     ['/overview', 'Network, latest activity and daily transaction counts.'],
     ['/blocks', 'Paginated blocks, newest first.'],
     ['/transactions', 'Paginated transactions, newest first.'],
-    ['/block/{height-or-hash}', 'Block details by height or full hash.'],
+    ['/block/{height-or-hash}', 'Block details by height or hash. gasUsed measures capacity and chargedGas sums receipts. Amsterdam includes slotNumber and blockAccessListHash.'],
     ['/block/{height-or-hash}/transactions', 'Transactions included in a block.'],
     ['/tx/{hash}', 'Transaction details and execution status.'],
     ['/address/{address}', 'Indexed transaction count for an address.'],

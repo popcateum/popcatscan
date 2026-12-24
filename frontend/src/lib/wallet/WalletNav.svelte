@@ -21,6 +21,7 @@
     ['/txsAA', 'AA Transactions'],
     ['/txnAuthList', 'EIP-7702 Authorizations'],
     ['/txsBeaconDeposit', 'Beacon Deposits'],
+    ['/txsBuilderRequests', 'Builder Requests'],
     ['/txsBeaconWithdrawal', 'Beacon Withdrawals'],
   ];
   const hashTabs: Record<string, WalletTab> = {

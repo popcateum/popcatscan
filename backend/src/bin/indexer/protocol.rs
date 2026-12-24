@@ -121,7 +121,33 @@ fn bridge_event(log: &RpcLog) -> Option<BridgeEvent> {
 
 type Entry = (&'static str, Value);
 
+const BUILDER_DEPOSIT: Address = address!("0000BFF46984E3725691FA540A8C7589300D8282");
+const BUILDER_EXIT: Address = address!("000064D678505AD48F8CCB093BC65613800E8282");
+
+// EIP-8282 logs are anonymous. Deposits log the big-endian input, before
+// the queue converts the amount to little-endian for consensus processing.
+fn builder_request(log: &RpcLog, sender: &str) -> Option<Entry> {
+    use alloy_primitives::hex::encode_prefixed;
+    let d = log.data.as_ref();
+    let mut row = match (log.address, d.len()) {
+        (BUILDER_DEPOSIT, 184) => json!({"event":"Deposit","publicKey":encode_prefixed(&d[..48]),
+            "withdrawalCredentials":encode_prefixed(&d[48..80]),
+            "amountGwei":u64::from_be_bytes(d[80..88].try_into().ok()?).to_string()}),
+        (BUILDER_EXIT, 68) => json!({"event":"Exit","publicKey":encode_prefixed(&d[20..]),
+            "sourceAddress":encode_prefixed(&d[..20])}),
+        _ => return None,
+    };
+    row["txHash"] = json!(log.transaction_hash);
+    row["logIndex"] = json!(log.log_index);
+    row["from"] = json!(sender);
+    row["to"] = json!(log.address);
+    Some(("builder-requests", row))
+}
+
 fn log_entry(log: &RpcLog, from: &str, registry: &Registry) -> Option<Entry> {
+    if log.topics.is_empty() {
+        return builder_request(log, from);
+    }
     let topic = log.topics.first()?;
     let tx_hash = log.transaction_hash;
     if *topic == DepositEvent::SIGNATURE_HASH && registry.deposits.contains(&log.address) {
@@ -331,6 +357,35 @@ mod tests {
             log_index: 2,
             removed: false,
         }
+    }
+
+    #[test]
+    fn anonymous_builder_requests_require_exact_layouts_and_emitters() {
+        let mut data = vec![1; 184];
+        data[80..88].copy_from_slice(&32_000_000_000u64.to_be_bytes());
+        let mut l = RpcLog {
+            address: BUILDER_DEPOSIT,
+            topics: vec![],
+            data: data.into(),
+            block_number: 1,
+            block_hash: B256::ZERO,
+            transaction_hash: B256::ZERO,
+            transaction_index: 0,
+            log_index: 1,
+            removed: false,
+        };
+        let parse = |e: &RpcLog| log_entry(e, "sender", &Registry::default());
+        let (name, d) = parse(&l).unwrap();
+        assert_eq!(name, "builder-requests");
+        assert_eq!(d["amountGwei"], "32000000000");
+        l.address = BUILDER_EXIT;
+        assert!(parse(&l).is_none());
+        l.data = vec![2; 68].into();
+        let (_, exit) = parse(&l).unwrap();
+        assert_eq!(exit["sourceAddress"], format!("0x{}", "02".repeat(20)));
+        assert_eq!(exit["publicKey"], format!("0x{}", "02".repeat(48)));
+        l.address = Address::ZERO;
+        assert!(parse(&l).is_none());
     }
 
     #[test]

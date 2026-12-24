@@ -34,6 +34,7 @@ pub fn router() -> Router<Config> {
         .merge(verification::router())
         .merge(read::router())
         .route("/api/block/{hash}/header", get(header::get_header))
+        .route("/api/estimate-transfer", get(estimate_transfer))
         .route("/api/blockchain/pending", get(pending_list))
         .route("/api/blockchain/internal", get(internal_list))
         .route("/api/blockchain/accounts", get(account_list))
@@ -508,4 +509,46 @@ mod tests {
         assert_eq!(rows.page(&window, Some("c")).0["items"], json!([]));
         assert_eq!(rows.page(&window, None).0["total"], 4);
     }
+}
+
+#[derive(Deserialize)]
+struct Estimate {
+    from: String,
+    to: String,
+    wei: String,
+}
+
+// Only simulate plain native transfers. No arbitrary data, overrides or RPC methods.
+async fn estimate_transfer(
+    State(cfg): State<Config>,
+    Query(q): Query<Estimate>,
+) -> Result<Json<Value>> {
+    use alloy_primitives::U256;
+    let from = normalize_hex(&q.from, 40)?;
+    let to = normalize_hex(&q.to, 40)?;
+    let invalid = || ApiError::BadRequest("Use a positive uint256 amount in wei");
+    if q.wei.len() > 78 || !q.wei.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(invalid());
+    }
+    let amount = U256::from_str_radix(&q.wei, 10).map_err(|_| invalid())?;
+    if amount.is_zero() {
+        return Err(invalid());
+    }
+    let node = NODE.as_ref().ok_or(ApiError::RpcUnavailable)?;
+    let _permit = node
+        .slots
+        .try_acquire()
+        .map_err(|_| ApiError::RpcUnavailable)?;
+    node.check_chain(cfg.chain_id)
+        .await
+        .map_err(|_| ApiError::RpcUnavailable)?;
+    let estimate = node
+        .rpc(
+            "eth_estimateGas",
+            json!([{"from":from,"to":to,"value":format!("{amount:#x}")},"latest"]),
+        )
+        .await
+        .and_then(|v| hex_i64(&v))
+        .map_err(|_| ApiError::RpcUnavailable)?;
+    Ok(Json(json!({"gas":estimate})))
 }
