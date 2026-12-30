@@ -88,9 +88,20 @@ def compile_target(contract_input, source_path, name, version, compile_fn):
     require(source_path in sources, "Contract source file is missing")
     settings = contract_input.setdefault("settings", {})
     require(not settings.get("stopAfter"), "Full compilation is required")
-    settings["outputSelection"] = {source_path: {name: ["metadata", "evm.bytecode.object", "evm.deployedBytecode.object",
-                                                         "evm.deployedBytecode.immutableReferences"]}}
-    version, build = compile_fn(version, contract_input)
+    outputs = ["metadata", "evm.bytecode.object", "evm.deployedBytecode.object",
+               "evm.deployedBytecode.immutableReferences"]
+    target_outputs = {source_path: {name: outputs}}
+    settings["outputSelection"] = target_outputs
+    try:
+        version, build = compile_fn(version, contract_input)
+    except ValueError as exc:
+        diagnostic = str(exc).partition("\n")[0].strip().removeprefix("TypeError: ").removesuffix(".")
+        if diagnostic != "Definition of base has to precede definition of derived contract":
+            raise
+        # solc #12932: selecting a single root can change traversal of circular imports.
+        # Visit all source units but emit artifacts only for the requested contract.
+        settings["outputSelection"] = {"*": {"*": []}, **target_outputs}
+        version, build = compile_fn(version, contract_input)
     require(name in build.get(source_path, {}), "Contract target was not found in the compiled source")
     target = build[source_path][name]
     metadata = json.loads(target["metadata"])

@@ -1,8 +1,11 @@
 """Exercise every advertised compiler against real bytecode, including legacy builds."""
 import copy
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from time import monotonic
+from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "blockchain_live"))
 from worker import CATALOG, VERSIONS, compiler
@@ -10,6 +13,59 @@ from verify import compile_target, creation_candidate, runtime_match
 
 
 class CompilerTests(unittest.TestCase):
+    def test_circular_imports_retry_with_full_source_traversal(self):
+        source = {
+            "language": "Solidity",
+            "sources": {
+                "IRegistry.sol": {"content": 'import {Events} from "./IRegistryEvents.sol"; interface IRegistry is Events {}'},
+                "IRegistryEvents.sol": {"content": 'import {IRegistry} from "./IRegistry.sol"; interface Events { event Changed(IRegistry registry); }'},
+                "Reverse.sol": {"content": 'import {Events} from "./IRegistryEvents.sol"; contract Reverse is Events { function answer() public pure returns (uint) { return 42; } }'},
+            },
+            "settings": {"optimizer": {"enabled": True, "runs": 200},
+                         "outputSelection": {"*": {"*": ["metadata", "evm.bytecode.object", "evm.deployedBytecode.object"]}}},
+        }
+        version, baseline = compiler("0.8.25", source)
+        selections = []
+
+        def compile_once(release, data):
+            selections.append(copy.deepcopy(data["settings"]["outputSelection"]))
+            build_version, contracts = compiler(release, data)
+            self.assertEqual(list(contracts), ["Reverse.sol"])
+            return build_version, contracts
+
+        actual, target, sources, abi = compile_target(
+            copy.deepcopy(source), "Reverse.sol", "Reverse", "0.8.25", compile_once)
+        self.assertEqual(len(selections), 2)
+        self.assertEqual(list(selections[0]), ["Reverse.sol"])
+        self.assertEqual(selections[1], {"*": {"*": []}, **selections[0]})
+        self.assertEqual(actual, version)
+        self.assertEqual(set(sources), set(source["sources"]))
+        self.assertIn("answer", [entry["name"] for entry in abi])
+        expected = baseline["Reverse.sol"]["Reverse"]
+        self.assertEqual(target["metadata"], expected["metadata"])
+        self.assertEqual(target["evm"]["bytecode"], expected["evm"]["bytecode"])
+        runtime = target["evm"]["deployedBytecode"]
+        code = bytes.fromhex(expected["evm"]["deployedBytecode"]["object"])
+        self.assertEqual(runtime_match(code, runtime), {})
+        with self.assertRaisesRegex(ValueError, "runtime or Solidity source metadata differs"):
+            runtime_match(bytes([code[0] ^ 1]) + code[1:], runtime)
+
+    def test_only_base_order_error_retries_once(self):
+        source = {"language": "Solidity", "sources": {"Example.sol": {"content": "contract Example {}"}}}
+        order = "Definition of base has to precede definition of derived contract"
+        for error, attempts in [(order, 2), ("ParserError: invalid source\n" + order, 1),
+                                ("Compiler could not complete within its resource limits", 1)]:
+            with self.subTest(error=error):
+                fail = Mock(side_effect=ValueError(error))
+                with self.assertRaises(ValueError) as raised:
+                    compile_target(copy.deepcopy(source), "Example.sol", "Example", "0.8.25", fail)
+                self.assertEqual(str(raised.exception), error)
+                self.assertEqual(fail.call_count, attempts)
+
+    def test_expired_request_cannot_start_another_compiler(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            compiler("0.8.25", {}, deadline=monotonic() - 1)
+
     def test_advertised_builds_compile_and_verify(self):
         source = {
             "language": "Solidity",

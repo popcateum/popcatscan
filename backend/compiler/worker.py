@@ -2,9 +2,11 @@
 import json
 import re
 import subprocess
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
+from time import monotonic
 
 from verify import compile_target, creation_candidate, require, runtime_match
 
@@ -13,15 +15,19 @@ VERSIONS = [build["version"] for build in CATALOG["builds"]]
 
 
 SLOT = BoundedSemaphore(1)
+COMPILE_TIMEOUT = 45
 
 
-def compiler(version, data):
+def compiler(version, data, *, deadline=None):
     # Keep queued jobs and the original short-version API compatible.
     version = CATALOG["releases"].get(version, version)
     require(version in VERSIONS, "Compiler release is unavailable")
+    timeout = COMPILE_TIMEOUT if deadline is None else deadline - monotonic()
+    if timeout <= 0:
+        raise subprocess.TimeoutExpired("compile.cjs", COMPILE_TIMEOUT)
     result = subprocess.run(
         ["node", "--max-old-space-size=480", "compile.cjs", version],
-        input=json.dumps(data).encode(), capture_output=True, timeout=45, check=False,
+        input=json.dumps(data).encode(), capture_output=True, timeout=timeout, check=False,
     )
     require(result.returncode == 0, result.stderr.decode(errors="replace")[:1500] if result.returncode == 2
             else "Compiler could not complete within its resource limits")
@@ -66,7 +72,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, json.loads(result.stdout))
             path, separator, name = data["contract"].rpartition(":")
             require(separator and name and path, "Expected source.sol:Contract")
-            version, artifact, sources, abi = compile_target(data["input"], path, name, data["compiler"], compiler)
+            # The initial compilation and any import-order retry share one request budget.
+            compile_request = partial(compiler, deadline=monotonic() + COMPILE_TIMEOUT)
+            version, artifact, sources, abi = compile_target(data["input"], path, name, data["compiler"], compile_request)
             code = data["runtime"]
             require(isinstance(code, str) and re.fullmatch(r"0x(?:[a-fA-F0-9]{2})+", code),
                     "Empty or invalid deployed runtime")
