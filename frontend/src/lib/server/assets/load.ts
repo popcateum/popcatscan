@@ -1,6 +1,8 @@
 import type { PageResult } from '#lib/types.ts';
 import type { Asset, Catalog, Filters, Stream, Trade, Transfer } from '#lib/assets/types.ts';
 import { api } from '#lib/server/api.ts';
+import { pns } from '#lib/server/pns.ts';
+import type { PnsNetwork } from '#lib/pns.ts';
 import { pageOf } from '#lib/detail/format.ts';
 import { listingSize } from '#lib/detail/listing.ts';
 
@@ -48,7 +50,11 @@ export async function loadCatalog(ctx: Context, kind: Catalog) {
   return { kind, filters, path, result };
 }
 
-export async function loadStream(ctx: Context, kind: Stream, contract?: string) {
+export async function loadStream(
+  ctx: Context & { parent: () => Promise<{ overview: PnsNetwork }> },
+  kind: Stream,
+  contract?: string,
+) {
   const filters = filtersFrom(ctx.url);
   if (contract) filters.contract = contract;
   const query = queryFor(filters, [
@@ -73,5 +79,6 @@ export async function loadStream(ctx: Context, kind: Stream, contract?: string) 
     return { kind, filters, path, trades, transfers: null };
   }
   const transfers = await api<PageResult<Transfer>>(ctx.fetch, endpoint);
-  return { kind, filters, path, transfers, trades: null };
+  const pnsNames = pns.names((await ctx.parent()).overview, transfers.items);
+  return { kind, filters, path, transfers, trades: null, pnsNames };
 }

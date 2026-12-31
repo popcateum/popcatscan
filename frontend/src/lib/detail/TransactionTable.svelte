@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import PnsName from '../PnsName.svelte';
   import { Eye, FileCode2 } from '@lucide/svelte';
   import type { PageResult, Tx } from '#lib/types.ts';
   import { currencySymbol } from '#lib/network.ts';
@@ -114,10 +115,10 @@
               </td>
               <td>
                 {#if tx.from.toLowerCase() === address.toLowerCase()}
-                  <span class="explorer-code" title={tx.from}>{short(tx.from, 5)}</span>
+                  <span class="explorer-code" title={tx.from}><PnsName address={tx.from} />{short(tx.from, 5)}</span>
                 {:else}
                   <a class="explorer-code" href={'/address/' + tx.from} title={tx.from}>
-                    {short(tx.from, 5)}
+                    <PnsName address={tx.from} />{short(tx.from, 5)}
                   </a>
                 {/if}
               </td>
@@ -150,10 +151,10 @@
                     class="explorer-code"
                     title={tx.to}
                   >
-                    {short(tx.to, 5)}
+                    <PnsName address={tx.to} />{short(tx.to, 5)}
                   </span>
                 {:else}<a class="explorer-code" href={'/address/' + tx.to} title={tx.to}>
-                    {short(tx.to, 5)}
+                    <PnsName address={tx.to} />{short(tx.to, 5)}
                   </a>{/if}
               </td>
               <td class="explorer-right" title={units(tx.value, 18) + ' ' + symbol}>

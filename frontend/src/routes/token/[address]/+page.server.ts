@@ -38,5 +38,5 @@ export const load: PageServerLoad = async (event) => {
     asset.standard === 'ERC-20' ? 'tokens' : 'nfts',
     asset.address,
   );
-  return { notices, asset, profile, path, tab: 'transfers' as const, activity };
+  return { notices, asset, profile, path, tab: 'transfers' as const, activity, pnsNames: activity.pnsNames };
 };

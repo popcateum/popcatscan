@@ -1,12 +1,13 @@
 <script lang="ts">
   import { systemSearch } from './protocol-address.ts';
+  import { isPnsQuery, supportsPns } from './pns.ts';
   import { popcateum } from './design.ts';
   import PixelIcon from './PixelIcon.svelte';
   import { onMount, tick } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { ArrowUpRight, Search as SearchIcon, X } from '@lucide/svelte';
-  type Match = { name: string; detail: string; href: string; logo?: string };
+  type Match = { name: string; detail: string; href: string; logo?: string; pns?: boolean };
   let {
     initial = '',
     focusOnMount = false,
@@ -25,6 +26,7 @@
   let tokens = $state<Match[]>([]);
   const id = $props.id();
   const query = $derived(term.trim());
+  const pnsEnabled = $derived(supportsPns(page.data.overview));
   const results = $derived.by((): Match[] => {
     if (!query) return [];
     const exact: Match[] = [];
@@ -57,19 +59,18 @@
   $effect(() => {
     const text = query;
     const kind = category;
+    const pns = pnsEnabled && isPnsQuery(text) && (kind === 'address' || kind === 'all');
     tokens = [];
     selected = -1;
     if (
       !focused ||
-      !['all', 'token'].includes(kind) ||
-      text.length < 2 ||
-      /^(?:0x|\d+$)/i.test(text)
+      (!pns && (!['all', 'token'].includes(kind) || text.length < 2 || /^(?:0x|\d+$)/i.test(text)))
     )
       return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const reply = await fetch('/search/suggestions?' + new URLSearchParams({ q: text }), {
+        const reply = await fetch('/search/suggestions?' + new URLSearchParams({ q: text, type: kind }), {
           signal: controller.signal,
         });
         if (reply.ok) {
@@ -147,7 +148,7 @@
       </select>
     {/if}
     <input
-      aria-label="Search by address, transaction hash, block or token"
+      aria-label={pnsEnabled ? 'Search by address, PNS name, transaction hash, block or token' : 'Search by address, transaction hash, block or token'}
       name="q"
       role="combobox"
       aria-autocomplete="list"
@@ -160,10 +161,12 @@
       oninput={() => (focused = true)}
       onkeydown={keys}
       required
-      maxlength="100"
+      maxlength={pnsEnabled ? 254 : 100}
       spellcheck="false"
       autocomplete="off"
-      placeholder={popcateum
+      placeholder={pnsEnabled
+        ? (compact ? 'Address or PNS name' : 'Address, PNS name, hash, block, token')
+        : popcateum
         ? (compact ? 'Search explorer' : 'Address, hash, block, token')
         : 'Search by Address / Txn Hash / Block / Token'}
     />
@@ -190,7 +193,7 @@
     <ul class="suggestions window" role="listbox" {id} aria-label="Search suggestions">
       {#each results as result, i (result.href)}
         <li role="option" id={id + '-' + i} aria-selected={selected === i}>
-          <a href={result.href} tabindex="-1" onpointerdown={(e) => e.preventDefault()}>
+          <a class:pns-match={result.pns} href={result.href} tabindex="-1" onpointerdown={(e) => e.preventDefault()}>
             {#if result.logo}<img src={result.logo} alt="" width="20" height="20" />{/if}
             <span>{result.name}</span><small>{result.detail}</small><ArrowUpRight size={13} />
           </a>
@@ -275,6 +278,20 @@
   .suggestions small {
     font-size: 0.72rem;
     white-space: nowrap;
+  }
+  .suggestions a.pns-match {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 8px;
+  }
+  .pns-match span, .pns-match small {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .pns-match :global(svg) {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
 
   :global(:where([data-design='classic'])) {

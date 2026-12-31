@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PageData } from './$types';
   import { systemAddress } from '#lib/protocol-address.ts';
+  import { supportsPns } from '#lib/pns.ts';
   import { Search, Coins, Layers3, Network } from '@lucide/svelte';
   import { nameOf } from '#lib/assets/format.ts';
   import Empty from '#lib/detail/Empty.svelte';
@@ -24,10 +25,10 @@
       <input
         type="search"
         name="q"
-        aria-label="Address, hash, block, token name or symbol"
-        placeholder="Search by Address / Txn Hash / Block / Token"
+        aria-label="Address, PNS name, hash, block, token name or symbol"
+        placeholder={supportsPns(data.overview) ? 'Address / PNS name / Txn Hash / Block / Token' : 'Search by Address / Txn Hash / Block / Token'}
         value={data.query}
-        maxlength="100"
+        maxlength="254"
         required
       />
       <button aria-label="Search records"><Search size={17} /></button>
@@ -71,9 +72,9 @@
     <div class="panel">
       <Empty
         title={data.query ? 'No matching record' : 'Find a blockchain record'}
-        body={data.query
+        body={data.pnsIssue ?? (data.query
           ? 'No indexed result matched your search.'
-          : 'Enter a block, transaction hash, address, token name or symbol.'}
+          : 'Enter a block, transaction hash, address, token name or symbol.')}
       />
     </div>
   {/if}

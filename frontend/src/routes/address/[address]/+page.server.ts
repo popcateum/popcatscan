@@ -9,6 +9,7 @@ import { loadContractCode } from '#lib/server/contract-code.ts';
 import type { Transfer } from '#lib/assets/types.ts';
 import type { Block, NativeTransfer, Tx, PageResult } from '#lib/types.ts';
 import { api } from '#lib/server/api.ts';
+import { pns } from '#lib/server/pns.ts';
 import {
   directions,
   walletTabs,
@@ -95,5 +96,8 @@ export const load: PageServerLoad = async ({ fetch, params, url, parent }) => {
     }
   }
   const [activity, notices] = await Promise.all([loadActivity(), reportNotices(fetch, 'contract',params.address)]);
-  return { protocol, tab, activity, notices, activityPath, direction, block };
+  const rows = activity.kind === 'transactions' || activity.kind === 'native' || activity.kind === 'transfers'
+    ? activity.result.items : [];
+  const pnsNames = pns.names((await parent()).overview, rows, params.address);
+  return { protocol, tab, activity, notices, activityPath, direction, block, pnsNames };
 };

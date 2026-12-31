@@ -1,6 +1,7 @@
 <script lang="ts">
   import { popcateum } from './design.ts';
   import PixelIcon from './PixelIcon.svelte';
+  import PnsName from './PnsName.svelte';
   import { ArrowRight, Box, FileText, Layers3 } from '@lucide/svelte';
   import { age, amount, short } from './format';
   import { createdTokenLabel } from './detail/format';
@@ -119,10 +120,10 @@
             </div>
           </div>
           <div class="detail">
-            <div>From <a href={'/address/' + tx.from} title={tx.from}>{short(tx.from, 5)}</a></div>
+            <div>From <a href={'/address/' + tx.from} title={tx.from}><PnsName mode="feed" address={tx.from} /></a></div>
             <div>
               To {#if tx.to}<a href={'/address/' + tx.to} title={tx.to}>
-                  {short(tx.to, 5)}
+                  <PnsName mode="feed" address={tx.to} />
                 </a>{:else if tx.contractAddress}<a href={'/address/' + tx.contractAddress}
                   title={'Contract creation: ' + tx.contractAddress}>
                   {createdTokenLabel(tx) ?? short(tx.contractAddress, 5)} (Created)
@@ -149,7 +150,7 @@
           </div>
           <div class="detail">
             <div><a href={tokenUrl(item.contractAddress, item.tokenId)}>{nameOf(item)}</a></div>
-            <div>To <a href={'/address/' + item.to}>{short(item.to, 5)}</a></div>
+            <div>To <a href={'/address/' + item.to} title={item.to}><PnsName mode="feed" address={item.to} /></a></div>
           </div>
           <span class="tag" title={assetAmount(item.amount, item.decimals, item.symbol)}>
             {item.tokenId === null

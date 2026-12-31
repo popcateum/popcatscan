@@ -20,6 +20,7 @@
   import HoldingsMenu from '#lib/wallet/HoldingsMenu.svelte';
   import NameTag from '#lib/wallet/NameTag.svelte';
   import WalletActivity from '#lib/wallet/WalletActivity.svelte';
+  import PnsName from '#lib/PnsName.svelte';
   import WalletNav from '#lib/wallet/WalletNav.svelte';
   import '#lib/detail/detail.css';
 
@@ -81,6 +82,7 @@
         </svg>
         <h1>{data.account.systemLabel ?? kind}</h1>
       </div>
+      <PnsName {address} mode="profile" />
       <div class="address-line">
         <span class="address">{displayAddress}</span>
         <span class="tools">

@@ -1,10 +1,11 @@
 import type { PageServerLoad } from './$types';
 import { feedCookie, feedPair, type FeedKind } from '#lib/dashboard.ts';
 import { api } from '#lib/server/api.ts';
+import { pns } from '#lib/server/pns.ts';
 import type { Transfer } from '#lib/assets/types.ts';
 import type { PageResult } from '#lib/types.ts';
 
-export const load: PageServerLoad = async ({ cookies, fetch, depends }) => {
+export const load: PageServerLoad = async ({ cookies, fetch, depends, parent }) => {
   depends('explorer:overview', 'explorer:dashboard');
   const feeds = feedPair(cookies.get(feedCookie));
   async function events(kind: FeedKind) {
@@ -15,5 +16,11 @@ export const load: PageServerLoad = async ({ cookies, fetch, depends }) => {
       .then((r) => r.items)
       .catch(() => null);
   }
-  return { feeds, feedEvents: await Promise.all(feeds.map(events)) };
+  const feedEvents = await Promise.all(feeds.map(events));
+  const { overview } = await parent();
+  const pnsNames = pns.names(overview, [
+    ...(feeds.includes('txs') ? overview?.latestTransactions ?? [] : []),
+    ...feedEvents.flatMap((rows) => rows ?? []),
+  ]);
+  return { feeds, feedEvents, pnsNames };
 };

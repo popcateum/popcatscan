@@ -7,6 +7,7 @@
   import type { PageData } from './$types';
   import Frame from '#lib/detail/Frame.svelte';
   import CopyButton from '#lib/detail/CopyButton.svelte';
+  import PnsName from '#lib/PnsName.svelte';
   import Status from '#lib/detail/Status.svelte';
   import FieldLabel from '#lib/detail/FieldLabel.svelte';
   import RecordMore from '#lib/detail/RecordMore.svelte';
@@ -144,6 +145,7 @@
           <dd>
             <a class="explorer-code" href={'/address/' + tx.from}>{tx.from}</a>
             <CopyButton value={tx.from} label="sender address" />
+            <PnsName address={tx.from} mode="detail" />
           </dd>
         </div>
         <div>
@@ -153,6 +155,7 @@
           <dd>
             {#if tx.to}<a class="explorer-code" href={'/address/' + tx.to}>{tx.to}</a>
               <CopyButton value={tx.to} label="recipient address" />
+              <PnsName address={tx.to} mode="detail" />
             {:else if tx.contractAddress}
               [ <a class="explorer-code" href={'/address/' + tx.contractAddress}>{tx.contractAddress}</a> Created ]
               <CopyButton value={tx.contractAddress} label="created contract address" />

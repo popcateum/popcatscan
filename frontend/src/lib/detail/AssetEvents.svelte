@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Transfer } from '#lib/assets/types.ts';
+  import PnsName from '../PnsName.svelte';
   import type { PageResult } from '#lib/types.ts';
   import { assetAmount, nameOf, tokenUrl, walletLabel, zeroAddress } from '#lib/assets/format.ts';
   import { count } from '#lib/format.ts';
@@ -28,7 +29,7 @@
                   {#if address === zeroAddress}<span class="explorer-muted">
                       {walletLabel(address)}
                     </span>{:else}<a href={'/address/' + address} title={address}>
-                      {walletLabel(address)}
+                      <PnsName {address} />{walletLabel(address)}
                     </a>{/if}
                 </td>{/each}
               <td>

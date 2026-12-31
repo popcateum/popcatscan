@@ -2,6 +2,8 @@ import { matchesSystem, systemAddress, systemSearch } from '#lib/protocol-addres
 import { isHttpError, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { api } from '#lib/server/api.ts';
+import { pns } from '#lib/server/pns.ts';
+import { isPnsQuery, supportsPns } from '#lib/pns.ts';
 import type { Asset } from '#lib/assets/types.ts';
 import type { PageResult } from '#lib/types.ts';
 
@@ -20,6 +22,13 @@ export const load: PageServerLoad = async ({ fetch, url, parent }) => {
     : null;
   if (system && query.toLowerCase() === systemAddress) redirect(303, system.href);
   const assets: Asset[] = [];
+  const network = (type === 'all' || type === 'address') && isPnsQuery(query)
+    ? (await parent()).overview : null;
+  if (supportsPns(network)) {
+    const result = await pns.lookup(network, query);
+    if ('address' in result) redirect(303, '/address/' + result.address.toLowerCase());
+    return { query, type, assets, system, pnsIssue: result.issue };
+  }
   if (query && query.length <= 100) {
     let path: string | undefined;
     try {

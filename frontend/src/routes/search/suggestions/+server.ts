@@ -3,11 +3,25 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { api } from '#lib/server/api.ts';
 import type { Asset } from '#lib/assets/types.ts';
-import type { AddressInfo, PageResult } from '#lib/types.ts';
+import type { AddressInfo, Overview, PageResult } from '#lib/types.ts';
+import { isPnsQuery, pnsName, supportsPns } from '#lib/pns.ts';
+import { pns } from '#lib/server/pns.ts';
 import { nameOf } from '#lib/assets/format.ts';
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
   const term = url.searchParams.get('q')?.trim() ?? '';
+  const network = isPnsQuery(term) && url.searchParams.get('type') !== 'token'
+    ? await api<Overview>(fetch, '/overview').catch(() => null) : null;
+  if (supportsPns(network)) {
+    if (!pnsName(term)) return json([]);
+    const result = await pns.lookup(network, term);
+    return json('address' in result ? [{
+      name: result.name,
+      detail: 'PNS · ' + result.address,
+      href: '/address/' + result.address.toLowerCase(),
+      pns: true,
+    }] : [], { headers: { 'cache-control': 'no-store' } });
+  }
   if (term.length < 2 || term.length > 100) return json([]);
   // The API labels this address only on Popcateum mainnet.
   const account = matchesSystem(term) ? api<AddressInfo>(fetch, systemPath).catch(() => null) : null;

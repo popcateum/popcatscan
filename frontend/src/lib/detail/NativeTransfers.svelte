@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { NativeTransfer, PageResult } from '#lib/types.ts';
+  import PnsName from '../PnsName.svelte';
   import { num, short, units } from './format.ts';
   import { currencySymbol } from '#lib/network.ts';
   let { result }: { result: PageResult<NativeTransfer> } = $props();
@@ -21,7 +22,7 @@
           <td><a class="explorer-code" title={e.hash} href={'/tx/' + e.hash}>{short(e.hash)}</a></td>
           <td>{e.logIndex}</td>
           {#each [e.from, e.to] as a}
-            <td><a class="explorer-code" title={a} href={'/address/' + a}>{short(a)}</a></td>
+            <td><a class="explorer-code" title={a} href={'/address/' + a}><PnsName address={a} />{short(a)}</a></td>
           {/each}
           <td class="explorer-right">{units(e.amount, 18)}</td>
         </tr>

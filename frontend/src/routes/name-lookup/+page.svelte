@@ -14,24 +14,33 @@
     <section class="x-panel x-body">
       <h2>Popcateum Name Service</h2>
       <p class="x-notes">
-        Look up an address or nickname in the PNS registry. A nickname may return multiple
-        addresses.
+        Look up a .popcat.me name or check the current primary name for a POP address.
+        Legacy nicknames may return multiple addresses.
       </p>
       <form method="GET" class="x-toolbar lookup">
         <input
           class="grow"
-          aria-label="PNS nickname or address"
+          aria-label="PNS name, address or legacy nickname"
           name="q"
           required
           maxlength="256"
-          placeholder="Enter a PNS nickname or address"
-          value={names.q}
+          placeholder="alice.popcat.me or 0x…"
+          value={data.q}
         /><button class="x-btn primary">Search</button>
       </form>
-      {#if !names.registry}<p class="x-help">
-          No verified PNS registry is available on this network.
+      {#if data.match}
+        <div class="answer" aria-live="polite">
+          {#if 'address' in data.match}
+            <strong>{data.match.name}</strong>
+            <a class="x-addr" href={'/address/' + data.match.address.toLowerCase()}>{data.match.address}</a>
+          {:else}<p>{data.match.issue}</p>{/if}
+        </div>
+      {/if}
+      {#if !names.registry && !data.match}<p class="x-help">
+          Legacy nickname lookup is unavailable on this network.
         </p>
-      {:else if names.q}<div class="answer" aria-live="polite">
+      {:else if names.registry && names.q && !data.domain}<div class="answer" aria-live="polite">
+          <h3>Legacy nickname registry</h3>
           {#if names.issue}<p>{names.issue}</p>
           {:else if names.name != null}<strong>{names.name || 'No nickname registered.'}</strong>
           {:else if names.addresses?.length}<h3>Registered addresses</h3>
@@ -47,7 +56,7 @@
     </section>
     <section class="x-panel">
       <header class="x-head">
-        <h2>PNS Nickname Updates</h2>
+        <h2>Legacy PNS Nickname Updates</h2>
         <span class="x-muted">
           {names.count.toLocaleString('en-US')} indexed direct registrations and updates
         </span>

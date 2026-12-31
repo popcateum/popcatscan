@@ -1,9 +1,10 @@
 import type { PageServerLoad } from './$types';
 import type { Block, PageResult, Tx } from '#lib/types.ts';
 import { api } from '#lib/server/api.ts';
+import { pns } from '#lib/server/pns.ts';
 import { pageOf } from '#lib/detail/format.ts';
 
-export const load: PageServerLoad = async ({ fetch, params, url }) => {
+export const load: PageServerLoad = async ({ fetch, params, url, parent }) => {
   const path = '/block/' + encodeURIComponent(params.id);
   const tab =
     url.searchParams.get('tab') === 'transactions' || url.searchParams.has('page')
@@ -16,5 +17,6 @@ export const load: PageServerLoad = async ({ fetch, params, url }) => {
     ),
     api<PageResult<Tx>>(fetch, path + '/transactions?page=' + pageOf(url)),
   ]);
-  return { block, transactions, tab };
+  const pnsNames = tab === 'transactions' ? pns.names((await parent()).overview, transactions.items) : null;
+  return { block, transactions, tab, pnsNames };
 };
